@@ -404,7 +404,7 @@ async function csvDoc(txt,name){const html=`<html><head><meta charset="utf-8"></
 
 async function saveBlob(name,blob){if(typeof fileSave==="function")return fileSave(name,blob);const dl=window.claude&&await window.claude.use("downloads");if(!dl)return toast("Téléchargement indisponible.");try{await dl.save({filename:name,data:blob})}catch{toast("Téléchargement annulé.")}}
 function loadJSZip(){return window.JSZip?Promise.resolve(window.JSZip):new Promise((ok,ko)=>{const sc=document.createElement("script");sc.src="jszip.min.js";sc.onload=()=>ok(window.JSZip);sc.onerror=ko;document.head.appendChild(sc)})}
-async function genCourrier(d){try{toast("Préparation du courrier…");const JSZip=await loadJSZip();const buf=await fetch("modele-courrier.docx").then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()});
+async function genCourrier(d){try{toast("Préparation du courrier…");const JSZip=await loadJSZip();let buf;try{buf=await fetch("modele-courrier.docx").then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()})}catch{const b64=await fetch("modele-courrier.b64.txt").then(r=>{if(!r.ok)throw 0;return r.text()});buf=Uint8Array.from(atob(b64.trim()),c=>c.charCodeAt(0)).buffer}
   const zip=await JSZip.loadAsync(buf);let x=await zip.file("word/document.xml").async("string");const X=v=>String(v||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
   const dt=d.date?new Date(d.date+"T12:00").toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"}):"";
   const para=k=>{const re=new RegExp("<w:p[ >](?:(?!<w:p[ >])[\\s\\S])*?\\{\\{"+k+"\\}\\}[\\s\\S]*?</w:p>");return x.match(re)};
