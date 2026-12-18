@@ -188,6 +188,7 @@ function editChef(id){const c=id?S.chefs.find(x=>x.id===id):{type:"Groupe",buche
   if(id)$("#del").onclick=async()=>{if(confirm("Supprimer définitivement cette fiche ?")){await del("chefs",id);$("#dlg").close()}}}
 
 const KF=[["sens","Sens",["Arrivée","Départ"]],["numero","Numéro d'enregistrement"],["date","Date","date"],["correspondant","Expéditeur / Destinataire"],["objet","Objet",null,1],["categorie","Catégorie",["Demande d'autorisation","Invitation","Information","Demande de soutien","Déclaration","Convocation","Note de service","Décision","TDR","Rapport","Lettre","Autre"]],["responsable","Département chargé du suivi"],["echeance","Échéance de traitement","date"],["statut","Statut",STATUTS],["observations","Observations / suite donnée",null,1]];
+const KG=[["salutation","Formule d'appel (ex. : Monsieur le Curé,)"],["corps","Corps du courrier (un paragraphe par ligne)",null,1],["fonction","Qualité du signataire"],["signataire","Nom du signataire"],["pj","Pièces jointes (laisser vide si aucune)"]];
 const rowCour=c=>`<div class="row" data-c="${esc(c.id)}"><div class="av">${c.sens==="Départ"?"↗":"↙"}</div><div class="t"><b>${esc(c.objet||"Sans objet")}</b><small>${esc(c.numero||"")} · ${esc(fr(c.date))} · ${esc(c.correspondant||"—")}</small></div><span class="tag ${c.statut==="Traité"||c.statut==="Archivé"?"ok":c.echeance&&c.echeance<today()?"bad":"warn"}">${esc(c.statut||"En attente")}</span></div>`;
 function rCour(m){
   m.innerHTML=`<div class="tools"><input id="cq" placeholder="Rechercher un objet, un correspondant, un numéro…" value="${esc(view.cq)}">
@@ -207,10 +208,13 @@ function nextNum(sens,cat){const y=new Date(),a=y.getMonth()>=8?y.getFullYear():
   const T=sens==="Arrivée"?"ARR":({"Note de service":"NS","Rapport":"RAP","Décision":"DEC","TDR":"TDR"})[cat]||"COUR";const pre=`ASCCI/RA/DAR/${T}/${an}_`;
   const n=Math.max(0,...S.courriers.map(c=>c.numero||"").filter(x=>x.startsWith(pre)).map(x=>parseInt(x.slice(pre.length))||0))+1;return pre+String(n).padStart(3,"0")}
 function editCour(id){const c=id?S.courriers.find(x=>x.id===id):{sens:"Arrivée",date:today(),statut:"En attente",numero:nextNum("Arrivée")};
-  dlg(id?"Courrier":"Enregistrer un courrier",form(KF,c),`${id?'<button class="b d" id="del">Supprimer</button>':""}<button class="b" id="cn">Annuler</button><button class="b p" id="ok">Enregistrer</button>`);
+  if(!c.fonction)c.fonction="Le Commissaire de District";if(!c.signataire)c.signataire="Marcel ADDA";
+  dlg(id?"Courrier":"Enregistrer un courrier",form(KF,c)+`<details id="gen" style="margin-top:14px" ${c.corps?"open":""}><summary style="cursor:pointer;font-weight:700;color:var(--gold)">Rédaction du courrier (modèle officiel du District)</summary><div style="margin-top:10px">${form(KG,c)}<p class="muted">Le courrier Word reprend exactement la mise en page officielle : en-tête, logos, référence, date, objet encadré et signature.</p><button class="b" id="gword" type="button">Générer le courrier Word</button></div></details>${id&&window.mountPJ?'<div id="pjbox" style="margin-top:14px"></div>':""}`,`${id?'<button class="b d" id="del">Supprimer</button>':""}<button class="b" id="cn">Annuler</button><button class="b p" id="ok">Enregistrer</button>`);
   if(!id){const u=()=>$("#f_numero").value=nextNum($("#f_sens").value,$("#f_categorie").value);$("#f_sens").onchange=u;$("#f_categorie").onchange=u}
   $("#cn").onclick=()=>$("#dlg").close();
-  $("#ok").onclick=async()=>{const d=read(KF);if(!d.objet)return toast("L'objet est obligatoire.");await save("courriers",id,d);$("#dlg").close()};
+  if(id&&window.mountPJ)mountPJ($("#pjbox"),"courriers/"+id);
+  $("#gword").onclick=()=>{const d={...read(KF),...read(KG)};if(!d.objet||!d.corps)return toast("Renseignez au moins l'objet et le corps du courrier.");genCourrier(d)};
+  $("#ok").onclick=async()=>{const d={...read(KF),...read(KG)};if(!d.objet)return toast("L'objet est obligatoire.");await save("courriers",id,d);$("#dlg").close()};
   if(id)$("#del").onclick=async()=>{if(confirm("Supprimer ce courrier du registre ?")){await del("courriers",id);$("#dlg").close()}}}
 
 const EQ=[["ADDA Marcel","Commissaire de District"],["KOUAKOU Ruth Olive","CDA chargée des Finances"],["AYEKOUE Guy-Noël Emmanuel","CDA chargé de l'Administration"],["MANZAN Willy","CDA chargé de la Communication"],["ALLANGBA Jules Hervé","CDA chargé de l'Expansion du scoutisme"],["KOBENA Armel","CDA chargé des Adultes dans le scoutisme"],["AMOA Patrice","CDA chargé du Développement communautaire"],["KONE Tania","ACD Leadership féminin"],["AGOLE Rodrigue","ACD chargé du Social"],["BROU Franck Olivier","ACD chargé de la Spiritualité"],["SAWADOGO André Sompingueda","CDA chargé du Programme jeunes"],["GOMON Aristide Emmanuel","ACD chargé de la Proposition Colonie"],["ADINGRA Deborah","ACD chargée de la Branche Louveteau"],["MIEHI Jean Jacques","ACD chargé de la Branche Éclaireur"],["GBALE Duval Axel","ACD chargé de la Branche Cheminot"],["KOUASSI Stéphane","ACD chargé de la Branche Route"]];
@@ -266,7 +270,7 @@ function rPvEdit(m){const o=PE,locked=o.statut&&o.statut!=="Brouillon"&&o.id;con
   <div class="card sheet"><h3>Document mis en forme</h3><p class="muted" id="hint">${dirtyTxt?"Texte modifié : il n'est plus régénéré automatiquement.":"L'aperçu se construit à partir de vos notes. Modifiable directement."}</p>
   <div id="pvt" contenteditable="true"></div>
   <div class="tools" style="margin-top:10px"><button class="b hide" id="ai">✦ Rédiger avec Claude</button><button class="b" id="regen">Régénérer</button><button class="b" id="cp">Copier</button><button class="b" id="doc">Word (.doc)</button><button class="b" id="conv">Convocation</button><button class="b" id="convwa"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5.2A8.5 8.5 0 1 1 21 12z"/></svg> Convoquer par WhatsApp</button><button class="b" id="emar">Émargement</button></div>
-  <div id="ret" class="hide"><label for="rq">Retoucher avec Claude</label><div class="chips" id="pres"></div><textarea id="rq" rows="2" placeholder="Ex. : rendre le point 2 plus détaillé…"></textarea><div class="tools" style="margin-top:6px"><button class="b p" id="rgo">Appliquer</button><button class="b hide" id="rundo">Annuler la retouche</button></div></div></div></div>`;
+  ${o.id&&window.mountPJ?'<div id="pjbox" style="margin-top:12px"></div>':""}<div id="ret" class="hide"><label for="rq">Retoucher avec Claude</label><div class="chips" id="pres"></div><textarea id="rq" rows="2" placeholder="Ex. : rendre le point 2 plus détaillé…"></textarea><div class="tools" style="margin-top:6px"><button class="b p" id="rgo">Appliquer</button><button class="b hide" id="rundo">Annuler la retouche</button></div></div></div></div>`;
   const P=k=>$("#p_"+k),rd=()=>{PF.forEach(k=>o[k]=P(k).value.trim())},T=$("#pvt");
   const prev=(f)=>{rd();if(!dirtyTxt||f)T.textContent=pvDraft(o)};T.textContent=dirtyTxt&&o.texte?o.texte:pvDraft(o);
   const chips=()=>{const p=lines(P("presents").value);$("#chips").innerHTML=EQ.map((x,i)=>`<button type="button" class="chip" data-i="${i}" aria-pressed="${p.includes(eqf(x))}">${esc(x[0])}</button>`).join("")+'<button type="button" class="chip" data-i="all">Toute l\'équipe</button>'};chips();
@@ -295,6 +299,7 @@ function rPvEdit(m){const o=PE,locked=o.statut&&o.statut!=="Brouillon"&&o.id;con
   $("#ok").onclick=async()=>{rd();if(!o.titre)return toast("L'intitulé est obligatoire.");o.ref=o.ref||pvRef(o.type,o.date);o.texte=T.textContent;o.manuel=dirtyTxt;const d={...o};delete d.id;d.done=o.done||[];
     try{if(o.id)await db.doc("pv/"+o.id).set(d);else{const r=await db.collection("pv").add(d);o.id=r.id}toast("Enregistré sous "+o.ref+".");if(!$("#del")){render()}}catch{toast("Échec de l'enregistrement.")}};
   if(o.id)$("#del").onclick=async()=>{if(confirm("Supprimer définitivement ce procès-verbal ?")){await del("pv",o.id);PE=null;render()}};
+  if(o.id&&window.mountPJ)mountPJ($("#pjbox"),"pv/"+o.id);
   if(locked)P("statut").onchange=()=>{rd();render()};
   if(locked)m.querySelectorAll(".pvw .card:first-child input,.pvw .card:first-child textarea,.pvw .card:first-child select:not(#p_statut),#chips .chip,#cgo,#cnext").forEach(e=>e.disabled=true);
   (async()=>{const sp=window.claude&&await window.claude.use("sample");if(!sp||!$("#ai"))return;$("#ai").classList.remove("hide");$("#ret").classList.remove("hide");
@@ -396,6 +401,21 @@ function showReport(){const ym=today().slice(0,7);dlg("Rapport mensuel",`<div cl
 async function csvDoc(txt,name){const html=`<html><head><meta charset="utf-8"></head><body><pre style="font-family:'Times New Roman';font-size:12pt;white-space:pre-wrap">${esc(txt)}</pre></body></html>`;
   if(typeof fileSave==="function")return fileSave(name+".doc",new Blob([html],{type:"application/msword"}));
   const dl=window.claude&&await window.claude.use("downloads");if(!dl)return toast("Téléchargement indisponible.");try{await dl.save({filename:name+".doc",data:new Blob([html],{type:"application/msword"})})}catch{toast("Téléchargement annulé.")}}
+
+async function saveBlob(name,blob){if(typeof fileSave==="function")return fileSave(name,blob);const dl=window.claude&&await window.claude.use("downloads");if(!dl)return toast("Téléchargement indisponible.");try{await dl.save({filename:name,data:blob})}catch{toast("Téléchargement annulé.")}}
+function loadJSZip(){return window.JSZip?Promise.resolve(window.JSZip):new Promise((ok,ko)=>{const sc=document.createElement("script");sc.src="jszip.min.js";sc.onload=()=>ok(window.JSZip);sc.onerror=ko;document.head.appendChild(sc)})}
+async function genCourrier(d){try{toast("Préparation du courrier…");const JSZip=await loadJSZip();const buf=await fetch("modele-courrier.docx").then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()});
+  const zip=await JSZip.loadAsync(buf);let x=await zip.file("word/document.xml").async("string");const X=v=>String(v||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  const dt=d.date?new Date(d.date+"T12:00").toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"}):"";
+  const para=k=>{const re=new RegExp("<w:p[ >](?:(?!<w:p[ >])[\\s\\S])*?\\{\\{"+k+"\\}\\}[\\s\\S]*?</w:p>");return x.match(re)};
+  const body=lines((d.corps||"").replace(/,/g,"‚")).map(l=>l.replace(/‚/g,","));const pc=para("CORPS");if(pc)x=x.replace(pc[0],body.map(l=>pc[0].replace("{{CORPS}}",X(l))).join(""));
+  if(!d.pj){const pp=para("PJ");if(pp)x=x.replace(pp[0],"")}
+  const dest=d.correspondant?(/^(à|au|aux|a)\s/i.test(d.correspondant)?d.correspondant:"À "+d.correspondant):"";
+  const map={REF:d.numero,DATE:dt,DEST:dest,OBJET:d.objet,SALUT:d.salutation||"Madame, Monsieur,",FONCTION:d.fonction,SIGNATAIRE:d.signataire,PJ:d.pj};
+  for(const[k,v]of Object.entries(map))x=x.split("{{"+k+"}}").join(X(v));
+  zip.file("word/document.xml",x);const out=await zip.generateAsync({type:"blob",mimeType:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"});
+  const nm=((d.numero||"courrier").replace(/^.*COUR\//,"COUR_").replace(/[\/\\]/g,"-")+"_"+(d.correspondant||"").replace(/[^A-Za-zÀ-ÿ0-9]+/g,"_").slice(0,40)).replace(/_+$/,"");
+  await saveBlob(nm+".docx",out);toast("Courrier Word généré.")}catch(e){toast("Génération impossible : modèle introuvable.")}}
 function form(F,o){return`<div class="f">${F.map(([k,l,opt,w])=>`<div class="${w?"w":""}"><label for="f_${k}">${esc(l)}</label>${Array.isArray(opt)?`<select id="f_${k}"><option value=""></option>${opt.map(x=>`<option ${o[k]===x?"selected":""}>${esc(x)}</option>`).join("")}${o[k]&&!opt.includes(o[k])?`<option selected>${esc(o[k])}</option>`:""}</select>`:w?`<textarea id="f_${k}" rows="3">${esc(o[k])}</textarea>`:`<input id="f_${k}" type="${opt==="date"?"date":"text"}" value="${esc(o[k])}">`}</div>`).join("")}</div>`}
 function read(F){const d={};F.forEach(([k])=>d[k]=$("#f_"+k).value.trim());return d}
 function dlg(t,b,f){const d=$("#dlg");d.innerHTML=`<div class="dh"><h2>${t}</h2><button class="b" onclick="this.closest('dialog').close()">✕</button></div><div class="db">${b}</div><div class="df">${f}</div>`;if(!d.open)d.showModal()}
@@ -463,6 +483,14 @@ async function rJournal(m){m.innerHTML='<div class="empty">Chargement…</div>';
   const T={chefs:"Fiche chef",courriers:"Courrier",pv:"Procès-verbal",presences:"Liste de présence"},Ac={INSERT:"Création",UPDATE:"Modification",DELETE:"Suppression"};
   const lab=d=>d?(d.numero||d.ref||"")+" "+(d.nom?d.nom+" "+(d.prenoms||""):d.titre||d.objet||""):"";
   m.innerHTML=`<div class="card" style="padding:0;overflow:hidden">${data.length?data.map(j=>`<div class="rr pvg" style="cursor:default"><span class="num"><b style="font-size:13px">${esc(new Date(j.at).toLocaleDateString("fr-FR"))}</b><small>${esc(new Date(j.at).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}))}</small></span><span><span class="tag ${j.action==="DELETE"?"bad":j.action==="INSERT"?"ok":""}">${Ac[j.action]}</span></span><span class="who">${esc(lab(j.apres||j.avant))}</span><span class="obj">${esc(T[j.tab]||j.tab)}</span><span class="dt">${esc(j.email||"système")}</span></div>`).join(""):'<div class="empty">Aucune modification enregistrée pour l\'instant.</div>'}</div><p class="muted">Les 200 dernières opérations, avec l'auteur et l'heure.</p>`}
+window.mountPJ=async function(el,path){if(!el)return;const draw=async()=>{const {data}=await SB.storage.from("dist-pj").list(path,{sortBy:{column:"created_at",order:"desc"}});
+  const files=(data||[]).filter(f=>f.name&&f.id);
+  el.innerHTML=`<label style="font-size:12px;color:var(--mute);font-weight:600">Pièces jointes (PDF signé, scan, photo…)</label><div class="list">${files.map(f=>`<div class="row" style="cursor:default"><div class="av">PJ</div><div class="t"><b>${esc(f.name.replace(/^\d+_/,""))}</b><small>${Math.round((f.metadata?.size||0)/1024)} Ko · ${esc(new Date(f.created_at).toLocaleDateString("fr-FR"))}</small></div><button class="b" data-o="${esc(f.name)}" type="button">Ouvrir</button>${ROLE!=="lecteur"?`<button class="b d" data-del="${esc(f.name)}" type="button">✕</button>`:""}</div>`).join("")||'<div class="muted">Aucune pièce jointe.</div>'}</div>${ROLE!=="lecteur"?'<label class="b" style="display:inline-block;margin-top:6px;cursor:pointer">Joindre un fichier<input type="file" hidden multiple accept=".pdf,.jpg,.jpeg,.png,.docx,.xlsx"></label>':""}`;
+  el.querySelectorAll("[data-o]").forEach(b=>b.onclick=async()=>{const r=await SB.storage.from("dist-pj").createSignedUrl(path+"/"+b.dataset.o,300);if(r.error)return toast(r.error.message);window.open(r.data.signedUrl,"_blank")});
+  el.querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{if(!confirm("Supprimer cette pièce jointe ?"))return;const r=await SB.storage.from("dist-pj").remove([path+"/"+b.dataset.del]);if(r.error)return toast(r.error.message);draw()});
+  const inp=el.querySelector("input[type=file]");if(inp)inp.onchange=async()=>{for(const f of inp.files){if(f.size>15*1024*1024){toast(f.name+" dépasse 15 Mo.");continue}
+    const nm=Date.now()+"_"+f.name.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^A-Za-z0-9._-]+/g,"_");toast("Envoi de "+f.name+"…");
+    const r=await SB.storage.from("dist-pj").upload(path+"/"+nm,f,{contentType:f.type||undefined});if(r.error)toast(r.error.message)}draw()}};draw()};
 start();
 if('serviceWorker'
  in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
