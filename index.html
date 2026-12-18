@@ -376,6 +376,7 @@ async function start(){const {data:{session}}=await SB.auth.getSession();if(!ses
 $("#logout").onclick=async()=>{await SB.auth.signOut();PE=null;PR=null;loginScreen()};
 setInterval(()=>{if(db&&document.visibilityState==="visible"&&!busy())["chefs","courriers","pv","presences"].forEach(load)},60000);
 start();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
 </html>
