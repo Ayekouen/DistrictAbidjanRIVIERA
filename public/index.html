@@ -162,7 +162,9 @@ main{animation:fade .25s ease}@keyframes fade{from{opacity:.4;transform:translat
 .cdet{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;padding-bottom:14px}.dtop{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 16px;color:#fff;font:600 13px system-ui}.dtop svg{vertical-align:-3px}.dtop.dep{background:linear-gradient(90deg,#b07a2e,#8d5f1f)}.dtop.arr{background:linear-gradient(90deg,#1b6f7f,#0e2a3f)}.dtop code{font-size:11px;opacity:.9}
 .dob{font:700 18px Georgia,serif;margin:14px 16px 10px}.cdet .kv{margin:0 16px}.steps{display:flex;gap:4px;margin:0 16px 12px}.steps button{flex:1;padding:7px 4px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--mute);font:600 11px system-ui;cursor:pointer}.steps button.on{background:#0e2a3f;border-color:#0e2a3f;color:#fff}
 .dacts{display:flex;flex-wrap:wrap;gap:8px;margin:14px 16px 0}.dacts svg{vertical-align:-3px}
-</style></head>
+</style><style>@media(max-width:720px){#lst .row{display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"a t t" "a g h";column-gap:12px;row-gap:6px}
+#lst .row>:first-child{grid-area:a}#lst .row .t{grid-area:t}#lst .row .t b,#lst .row .t small{white-space:normal;overflow:visible;display:block}#lst .row>.tag:nth-of-type(1),#lst .row>span.tag:first-of-type{grid-area:g;justify-self:start}#lst .row>.tag:last-child{grid-area:h}
+main{padding-bottom:110px!important}}</style></head>
 <body>
 <header>
 <div class="brand"><img src="logo.png" alt="Logo du District Requin Lancette"><div><h1>Pilotage du District Abidjan Riviera « Requin Lancette »</h1>
