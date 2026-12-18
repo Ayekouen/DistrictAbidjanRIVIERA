@@ -1,0 +1,5 @@
+{
+  "name": "district-requin-lancette",
+  "private": true,
+  "scripts": { "build": "echo Aucun build necessaire" }
+}
