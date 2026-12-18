@@ -363,12 +363,12 @@ function loginScreen(msg){$("#nav").style.display="none";$("#logout").style.disp
   $("#main").innerHTML=`<div class="card" style="max-width:420px;margin:30px auto;border-top:4px solid var(--gold)"><div style="text-align:center"><img src="logo.png" alt="" style="width:110px"></div><h2 style="margin:6px 0 4px;text-align:center">Connexion</h2><p class="muted" style="margin:0 0 14px;text-align:center">Accès réservé au Commissaire de District et au Responsable de l'Administration.</p>
   ${msg?`<div class="alert">${esc(msg)}</div>`:""}<div class="f"><div class="w"><label for="em">Adresse e-mail</label><input id="em" type="email" autocomplete="username"></div>
   <div class="w"><label for="pw">Mot de passe</label><input id="pw" type="password" autocomplete="current-password"></div></div>
-  <div class="tools" style="margin-top:14px"><button class="b p" id="lg">Se connecter</button><button class="b" id="su">Première connexion : créer mon mot de passe</button></div></div>`;
+  <div class="tools" style="margin-top:14px"><button class="b p" id="lg">Se connecter</button></div><p class="muted" style="margin-top:12px">Utilisez le même e-mail et le même mot de passe que pour l'application de gestion d'Ichthus. Les comptes sont créés par le Responsable de l'Administration.</p></div>`;
   const go=async(sign)=>{const email=$("#em").value.trim(),password=$("#pw").value;if(!email||password.length<8)return toast("E-mail et mot de passe (8 caractères minimum) requis.");
     const r=sign?await SB.auth.signUp({email,password}):await SB.auth.signInWithPassword({email,password});
     if(r.error)return toast(/confirm/i.test(r.error.message)?"Confirmez d'abord votre adresse via le lien reçu par e-mail.":/Invalid login/i.test(r.error.message)?"E-mail ou mot de passe incorrect.":r.error.message);
     if(sign&&!r.data.session)return loginScreen("Compte créé. Ouvrez le lien de confirmation reçu par e-mail, puis revenez ici vous connecter.");start()};
-  $("#lg").onclick=()=>go(false);$("#su").onclick=()=>go(true);$("#pw").onkeydown=e=>{if(e.key==="Enter")go(false)}}
+  $("#lg").onclick=()=>go(false);$("#pw").onkeydown=e=>{if(e.key==="Enter")go(false)}}
 async function start(){const {data:{session}}=await SB.auth.getSession();if(!session)return loginScreen();
   const ok=await SB.rpc("dist_autorise");if(!ok.data){await SB.auth.signOut();return loginScreen("Cette adresse n'est pas autorisée à accéder à la plateforme.")}
   $("#nav").style.display="";$("#logout").style.display="";$("#who").textContent="· "+session.user.email;ready=false;render();
