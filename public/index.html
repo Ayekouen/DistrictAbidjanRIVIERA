@@ -188,7 +188,7 @@ function editChef(id){const c=id?S.chefs.find(x=>x.id===id):{type:"Groupe",buche
   if(id)$("#del").onclick=async()=>{if(confirm("Supprimer définitivement cette fiche ?")){await del("chefs",id);$("#dlg").close()}}}
 
 const KF=[["sens","Sens",["Arrivée","Départ"]],["numero","Numéro d'enregistrement"],["date","Date","date"],["correspondant","Expéditeur / Destinataire"],["objet","Objet",null,1],["categorie","Catégorie",["Demande d'autorisation","Invitation","Information","Demande de soutien","Déclaration","Convocation","Note de service","Décision","TDR","Rapport","Lettre","Autre"]],["responsable","Département chargé du suivi"],["echeance","Échéance de traitement","date"],["statut","Statut",STATUTS],["observations","Observations / suite donnée",null,1]];
-const KG=[["salutation","Formule d'appel (ex. : Monsieur le Curé,)"],["corps","Corps du courrier (un paragraphe par ligne)",null,1],["fonction","Qualité du signataire"],["signataire","Nom du signataire"],["pj","Pièces jointes (laisser vide si aucune)"]];
+const KG=[["destinataire","Bloc destinataire (une ligne par ligne, ex. : Au Révérend Père Curé / de la Paroisse … / Abidjan)",null,1],["salutation","Formule d'appel (ex. : Monsieur le Curé,)"],["corps","Corps du courrier (un paragraphe par ligne ; **texte** pour le gras)",null,1],["fonction","Qualité du signataire"],["signataire","Nom du signataire"],["pj","Pièces jointes (laisser vide si aucune)"]];
 const rowCour=c=>`<div class="row" data-c="${esc(c.id)}"><div class="av">${c.sens==="Départ"?"↗":"↙"}</div><div class="t"><b>${esc(c.objet||"Sans objet")}</b><small>${esc(c.numero||"")} · ${esc(fr(c.date))} · ${esc(c.correspondant||"—")}</small></div><span class="tag ${c.statut==="Traité"||c.statut==="Archivé"?"ok":c.echeance&&c.echeance<today()?"bad":"warn"}">${esc(c.statut||"En attente")}</span></div>`;
 function rCour(m){
   m.innerHTML=`<div class="tools"><input id="cq" placeholder="Rechercher un objet, un correspondant, un numéro…" value="${esc(view.cq)}">
@@ -408,9 +408,17 @@ async function genCourrier(d){try{toast("Préparation du courrier…");const JSZ
   const zip=await JSZip.loadAsync(buf);let x=await zip.file("word/document.xml").async("string");const X=v=>String(v||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
   const dt=d.date?new Date(d.date+"T12:00").toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"}):"";
   const para=k=>{const re=new RegExp("<w:p[ >](?:(?!<w:p[ >])[\\s\\S])*?\\{\\{"+k+"\\}\\}[\\s\\S]*?</w:p>");return x.match(re)};
-  const body=lines((d.corps||"").replace(/,/g,"‚")).map(l=>l.replace(/‚/g,","));const pc=para("CORPS");if(pc)x=x.replace(pc[0],body.map(l=>pc[0].replace("{{CORPS}}",X(l))).join(""));
+  const runOf=p=>{const m=p.match(/<w:r>(?:(?!<w:r>)[\s\S])*?\{\{\w+\}\}[\s\S]*?<\/w:r>/)||p.match(/<w:r [\s\S]*?\{\{\w+\}\}[\s\S]*?<\/w:r>/);return m?m[0]:null};
+  const styled=(run,ph,text,{italic=false,bold=false}={})=>text.split(/(\*\*[^*]+\*\*)/).filter(Boolean).map(seg=>{const b=bold||/^\*\*.*\*\*$/.test(seg);let r=run.replace("{{"+ph+"}}",X(seg.replace(/^\*\*|\*\*$/g,"")));
+    const add=(b?"<w:b/><w:bCs/>":"")+(italic?"<w:i/><w:iCs/>":"");if(add)r=/<w:rPr>/.test(r)?r.replace("<w:rPr>","<w:rPr>"+add):r.replace(/<w:r( [^>]*)?>/,m=>m+"<w:rPr>"+add+"</w:rPr>");
+    return r.replace("<w:t>",'<w:t xml:space="preserve">')}).join("");
+  const body=lines((d.corps||"").replace(/,/g,"‚")).map(l=>l.replace(/‚/g,","));const pc=para("CORPS");
+  if(pc){const run=runOf(pc[0]);let base=pc[0];base=/<w:jc /.test(base)?base.replace(/<w:jc w:val="[^"]*"\/>/,'<w:jc w:val="both"/>'):base.replace(/<w:pPr>/,'<w:pPr><w:jc w:val="both"/>');
+    x=x.replace(pc[0],body.map((l,k)=>base.replace(run,styled(run,"CORPS",l,{italic:k===body.length-1&&/agr[ée]er|veuillez|prions/i.test(l)}))).join(""))}
+  const dl=lines(((d.destinataire||"")||(d.correspondant?(/^(à|au|aux|a)\s/i.test(d.correspondant)?d.correspondant:"À "+d.correspondant):"")).replace(/,/g,"‚")).map(l=>l.replace(/‚/g,","));
+  const pd=para("DEST");if(pd&&dl.length){const run=runOf(pd[0]);x=x.replace(pd[0],dl.map((l,k)=>pd[0].replace(run,styled(run,"DEST",l,{}).replace(k>=2||(k>0&&dl.length>2&&k===dl.length-1)?/<w:b\/>|<w:bCs\/>/g:/$^/,""))).join(""))}
   if(!d.pj){const pp=para("PJ");if(pp)x=x.replace(pp[0],"")}
-  const dest=d.correspondant?(/^(à|au|aux|a)\s/i.test(d.correspondant)?d.correspondant:"À "+d.correspondant):"";
+  const dest="";
   const map={REF:d.numero,DATE:dt,DEST:dest,OBJET:d.objet,SALUT:d.salutation||"Madame, Monsieur,",FONCTION:d.fonction,SIGNATAIRE:d.signataire,PJ:d.pj};
   for(const[k,v]of Object.entries(map))x=x.split("{{"+k+"}}").join(X(v));
   zip.file("word/document.xml",x);const out=await zip.generateAsync({type:"blob",mimeType:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"});
