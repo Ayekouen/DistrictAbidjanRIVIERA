@@ -141,7 +141,7 @@ const GROUPES=["Barracoudas (Paroisse Bon Pasteur)","Ichthus (Paroisse Sainte Fa
 const UNITES=["Proposition Colonie (4-8 ans)","Louveteaux","Éclaireurs","Cheminots","Routiers","Maîtrise de groupe"];
 const FORMATIONS=["Aucune formation","AÏTCHWÉ","LÔGÔDJÔ","SIFAS","KAFO","KLADIGNON","SAFAS – Ami de Jacques Sevin","NANDJELET","COMPAGNONS D'EMMAÜS","EGNANAME","GNEKPA","STAFA","STIF","Prébadge","Badge","CEP","STAPPRO","Autre formation"];
 const STATUTS=["En attente","En cours","Traité","Archivé"];
-const S={chefs:[],courriers:[],pv:[],presences:[],nominations:[],evenements:[],finances:[]},view={v:"dash",q:"",g:"",t:"",f:"",cq:"",cs:"",cd:""};
+const S={chefs:[],courriers:[],pv:[],presences:[],nominations:[],evenements:[],finances:[],aumoniers:[]},view={v:"dash",q:"",g:"",t:"",f:"",cq:"",cs:"",cd:""};
 let db=null,ready=false;
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -183,7 +183,7 @@ function rDash(m){
   ${inc.length?`<div class="alert">${inc.length} fiche(s) de chef incomplète(s) (matricule, téléphone, e-mail, date de naissance ou contact d'urgence).</div>`:""}
   ${manq.length?`<div class="alert">Groupe(s) sans chef recensé : ${esc(manq.join(", "))}.</div>`:""}
   ${n-fo?`<div class="alert">${n-fo} chef(s) sans aucune formation.</div>`:""}
-  ${S.nominations.length&&ecarts().length?`<div class="alert">${ecarts().length} écart(s) entre les nominations 2027 et l'annuaire (Chefs → Nominations).</div>`:""}
+
   ${!late.length&&!inc.length&&!manq.length&&n===fo?'<div class="muted">Aucun point d\'attention.</div>':""}</div>
   <div class="grid2">
   <div class="card"><h3>Chefs par groupe</h3>${bars(grp)}</div>
@@ -200,7 +200,7 @@ function rDash(m){
   m.querySelectorAll(".row[data-c]").forEach(r=>r.onclick=()=>editCour(r.dataset.c));
 }
 
-function rChefs(m){if(view.sub==="equipe"){rEquipe(m);return subnav(m,"equipe")}if(view.sub==="orga"){rOrga(m);return subnav(m,"orga")}if(view.sub==="groupes"){rGroupes(m);return subnav(m,"groupes")}if(view.sub==="nomin"){rNomin(m);return subnav(m,"nomin")}
+function rChefs(m){if(view.sub==="aum"){rAum(m);return subnav(m,"aum")}if(view.sub==="equipe"){rEquipe(m);return subnav(m,"equipe")}if(view.sub==="orga"){rOrga(m);return subnav(m,"orga")}if(view.sub==="groupes"){rGroupes(m);return subnav(m,"groupes")}if(view.sub==="nomin"){rNomin(m);return subnav(m,"nomin")}
   m.innerHTML=`<div class="tools"><input id="q" placeholder="Rechercher un nom, un matricule, un téléphone…" value="${esc(view.q)}">
   <select id="g"><option value="">Tous les groupes</option>${GROUPES.map(g=>`<option ${view.g===g?"selected":""} value="${esc(g)}">${esc(short(g))}</option>`).join("")}</select>
   <select id="t"><option value="">Tous les profils</option><option ${view.t==="Groupe"?"selected":""}>Groupe</option><option ${view.t==="Équipe de District"?"selected":""}>Équipe de District</option></select>
@@ -462,7 +462,7 @@ const matchChef=n=>{const m=normM(n.matricule);let c=m&&m!=="NOUVEAU"&&S.chefs.f
 function ecarts(){const E=[];S.nominations.forEach(n=>{if(n.statut==="Vacant")E.push(["bad",`Poste vacant : ${n.poste}${n.groupe?" – "+short(n.groupe):""}`]);else if(!matchChef(n))E.push(["warn",`${n.nom} (${n.poste}${n.groupe?" – "+short(n.groupe):""}) n'a pas de fiche dans l'annuaire.`])});
   S.chefs.filter(c=>/^chef de groupe$/i.test((c.fonction||"").trim())).forEach(c=>{const n=S.nominations.find(n=>n.niveau==="Chef de Groupe"&&n.groupe===c.groupe);if(n&&matchChef(n)!==c)E.push(["warn",`${c.nom} ${c.prenoms} se déclare Chef de Groupe de ${short(c.groupe)}, mais le CG nommé est ${n.nom}.`])});
   GROUPES.forEach(g=>{if(!S.nominations.some(n=>n.niveau==="Chef de Groupe"&&n.groupe===g&&n.statut!=="Vacant"))E.push(["bad",`Aucun Chef de Groupe nommé pour ${short(g)}.`])});return E}
-function subnav(m,cur){m.insertAdjacentHTML("afterbegin",`<div class="seg">${[["chefs","Annuaire"],["equipe","Équipe de District"],["groupes","Groupes"],["nomin","Nominations"],["orga","Organigrammes"]].map(([k,l])=>`<button data-s="${k}" class="${cur===k?"on":""}">${l}</button>`).join("")}</div>`);m.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{view.sub=b.dataset.s;render()})}
+function subnav(m,cur){m.insertAdjacentHTML("afterbegin",`<div class="seg">${[["chefs","Annuaire"],["equipe","Équipe de District"],["groupes","Groupes"],["aum","Aumôniers"],["orga","Organigrammes"]].map(([k,l])=>`<button data-s="${k}" class="${cur===k?"on":""}">${l}</button>`).join("")}</div>`);m.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{view.sub=b.dataset.s;render()})}
 function grpStats(g){const C=S.chefs.filter(c=>c.groupe===g&&c.type==="Groupe");const fo=C.filter(formed).length;const un=UNITES.filter(u=>u!=="Maîtrise de groupe");const cov=un.filter(u=>C.some(c=>c.unite===u));
   const cg=S.nominations.find(n=>n.niveau==="Chef de Groupe"&&n.groupe===g);let t=0,p=0;S.presences.forEach(e=>(e.participants||[]).forEach(x=>{if(x.groupe===g){t++;if(x.present)p++}}));
   return{C,fo,cov,miss:un.filter(u=>!cov.includes(u)),cg,bu:C.filter(c=>c.buchettes==="Oui").length,inc:C.filter(c=>incomplete(c).length).length,ass:t?Math.round(p/t*100):null}}
@@ -632,6 +632,23 @@ function editFin(id){const f=id?S.finances.find(x=>x.id===id):{sens:"Recette",da
 
 (()=>{const b=document.getElementById("sbt");if(!b)return;try{if(localStorage.getItem("sbmin")==="1")document.body.classList.add("sb-min")}catch{}
  b.onclick=()=>{const on=document.body.classList.toggle("sb-min");try{localStorage.setItem("sbmin",on?"1":"0")}catch{}}})();
+const AFON=["Aumônier du District","Aumônier Doyen","Aumônier de groupe","Curé de paroisse","Vicaire","Autre"];
+const AF=[["titre","Titre",["Rév. Père","Rév. Père Abbé","Abbé","Mgr","Rév. Sœur","Frère","Diacre"]],["nom","Nom"],["prenoms","Prénoms"],["fonction","Fonction",AFON],["paroisse","Paroisse / doyenné"],["groupe","Groupe accompagné",GROUPES],["tel","Téléphone (WhatsApp)"],["email","E-mail"],["notes","Notes",null,1]];
+function rAum(m){const A=[...S.aumoniers].sort((a,b)=>AFON.indexOf(a.fonction)-AFON.indexOf(b.fonction)||(a.nom||"").localeCompare(b.nom||""));
+  const sans=GROUPES.filter(g=>!A.some(a=>a.groupe===g));
+  m.innerHTML=`<div class="tools"><button class="b p" id="add">+ Ajouter un aumônier</button><button class="b" id="apdf">Annuaire PDF</button><button class="b" id="acsv">Exporter</button></div>
+  ${sans.length?`<div class="alert">Groupes sans aumônier renseigné : ${esc(sans.map(short).join(", "))}.</div>`:""}
+  <div class="grid2">${A.map(a=>`<div class="card" style="display:flex;gap:14px;align-items:flex-start;cursor:pointer" data-a="${esc(a.id)}">${a.photo?`<div class="av" style="width:58px;height:58px;background:url('${a.photo.replace(/'/g,"")}') center/cover;border:2px solid #7a3fa0"></div>`:`<div class="av" style="width:58px;height:58px;border:2px solid #7a3fa0;color:#7a3fa0;font-size:18px">✝</div>`}
+   <div style="flex:1;min-width:0"><b style="font-size:15px">${esc(a.titre||"")} ${esc(a.nom||"")} ${esc(a.prenoms||"")}</b><div class="muted">${esc(a.fonction||"")}${a.paroisse?" · "+esc(a.paroisse):""}</div>${a.groupe?`<div style="margin-top:4px"><span class="tag">${esc(short(a.groupe))}</span></div>`:""}
+   <div class="acts" style="margin-top:8px" onclick="event.stopPropagation()">${telLinks(a.tel,"Père")}${a.email?`<a class="ico-b" href="mailto:${esc(a.email)}">${svgI("mail")}</a>`:""}</div></div></div>`).join("")||'<div class="card empty">Aucun aumônier enregistré.</div>'}</div>`;
+  $("#add").onclick=()=>editAum(null);m.querySelectorAll("[data-a]").forEach(c=>c.onclick=()=>editAum(c.dataset.a));
+  $("#acsv").onclick=()=>csv("annuaire-aumoniers.csv",A,AF.map(x=>x[0]),AF.map(x=>x[1]));
+  $("#apdf").onclick=()=>printDoc(docShell("Annuaire des aumôniers","Situation au "+new Date().toLocaleDateString("fr-FR"),`<table><tr><th>N°</th><th>Nom</th><th>Fonction</th><th>Paroisse / doyenné</th><th>Groupe</th><th>Téléphone</th><th>E-mail</th></tr>${A.map((a,i)=>`<tr><td>${i+1}</td><td><b>${esc(a.titre||"")} ${esc(a.nom||"")} ${esc(a.prenoms||"")}</b></td><td>${esc(a.fonction||"")}</td><td>${esc(a.paroisse||"")}</td><td>${esc(short(a.groupe))}</td><td>${esc(a.tel||"")}</td><td>${esc(a.email||"")}</td></tr>`).join("")}</table>`,{label:"AUMÔNERIE",landscape:true}))}
+function editAum(id){const a=id?S.aumoniers.find(x=>x.id===id):{titre:"Rév. Père",fonction:"Aumônier de groupe"};const hold={photo:a.photo||""};
+  dlg(id?"Aumônier":"Nouvel aumônier",`<div class="f">${photoInput(a.photo)}</div>`+form(AF,a),`${id?'<button class="b d" id="del">Supprimer</button>':""}<button class="b" id="cn">Annuler</button><button class="b p" id="ok">Enregistrer</button>`);bindPhoto(hold);
+  $("#cn").onclick=()=>$("#dlg").close();$("#ok").onclick=async()=>{const d={...read(AF),photo:hold.photo};if(!d.nom)return toast("Le nom est obligatoire.");await save("aumoniers",id,d);$("#dlg").close()};
+  if(id)$("#del").onclick=async()=>{if(confirm("Supprimer cet aumônier de l'annuaire ?")){await del("aumoniers",id);$("#dlg").close()}}}
+
 function form(F,o){return`<div class="f">${F.map(([k,l,opt,w])=>`<div class="${w?"w":""}"><label for="f_${k}">${esc(l)}</label>${Array.isArray(opt)?`<select id="f_${k}"><option value=""></option>${opt.map(x=>`<option ${o[k]===x?"selected":""}>${esc(x)}</option>`).join("")}${o[k]&&!opt.includes(o[k])?`<option selected>${esc(o[k])}</option>`:""}</select>`:w?`<textarea id="f_${k}" rows="3">${esc(o[k])}</textarea>`:`<input id="f_${k}" type="${opt==="date"?"date":"text"}" value="${esc(o[k])}">`}</div>`).join("")}</div>`}
 function read(F){const d={};F.forEach(([k])=>d[k]=$("#f_"+k).value.trim());return d}
 function dlg(t,b,f){const d=$("#dlg");d.innerHTML=`<div class="dh"><h2>${t}</h2><button class="b" onclick="this.closest('dialog').close()">✕</button></div><div class="db">${b}</div><div class="df">${f}</div>`;if(!d.open)d.showModal()}
@@ -674,9 +691,9 @@ async function start(){if(RECOV||/type=recovery/.test(location.hash))return;cons
   const nav=$("#nav");nav.querySelectorAll(".xadm").forEach(b=>b.remove());
   nav.insertAdjacentHTML("beforeend",'<button data-v="journal" class="xadm"><i><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></i><span>Journal</span></button>'+(ROLE==="admin"?'<button data-v="acces" class="xadm"><i><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg></i><span>Accès</span></button>':""));
   $("#nav").style.display="";$("#logout").style.display="";$("#who").textContent="· "+session.user.email+" ("+ROLES[ROLE]+")";ready=false;render();
-  ["chefs","courriers","pv","presences","nominations","evenements","finances"].forEach(c=>db.collection(c).onSnapshot());}
+  ["chefs","courriers","pv","presences","nominations","evenements","finances","aumoniers"].forEach(c=>db.collection(c).onSnapshot());}
 $("#logout").onclick=async()=>{await SB.auth.signOut();PE=null;PR=null;loginScreen()};
-setInterval(()=>{if(db&&document.visibilityState==="visible"&&!busy())["chefs","courriers","pv","presences","nominations","evenements","finances"].forEach(load)},60000);
+setInterval(()=>{if(db&&document.visibilityState==="visible"&&!busy())["chefs","courriers","pv","presences","nominations","evenements","finances","aumoniers"].forEach(load)},60000);
 async function callAcces(body){const {data:{session}}=await SB.auth.getSession();const r=await fetch("https://egaistwdfexyjqlxcqsi.supabase.co/functions/v1/dist-acces",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+session.access_token,apikey:"sb_publishable_hYzlROmSZopsci6prOphlA_jqsngnSp"},body:JSON.stringify(body)});const j=await r.json().catch(()=>({error:"Réponse invalide"}));if(!r.ok||j.error)throw new Error(j.error||"Erreur");return j}
 async function rAcces(m){if(ROLE!=="admin"){m.innerHTML='<div class="card empty">Réservé à l\'administrateur.</div>';return}
   m.innerHTML='<div class="empty">Chargement…</div>';const {data:A}=await SB.from("dist_acces").select("*").order("created_at");const me=(await SB.auth.getUser()).data.user.email.toLowerCase();
