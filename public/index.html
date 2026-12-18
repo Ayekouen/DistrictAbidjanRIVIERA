@@ -76,6 +76,7 @@ button.b{border-radius:99px}button.p{background:linear-gradient(135deg,#b07a2e,#
 .rh{background:linear-gradient(90deg,#0e2a3f,#1b6f7f);color:#f8f3e8}.rr:hover{background:#e4b27522}
 .wa{display:inline-flex;align-items:center;gap:6px;background:#25d366;color:#fff!important;text-decoration:none;border-radius:99px;padding:6px 12px;font-weight:600;font-size:13px;white-space:nowrap}
 .today{border:2px solid var(--gold);border-radius:12px;background:#e4b27522}
+.ro button.p,.ro .b.d,.ro #add{display:none!important}.ro-banner{background:#1b6f7f;color:#fff;text-align:center;font-size:13px;padding:6px}
 @media print{header,nav,.tools,.df,button{display:none!important}dialog{position:static;width:100%;max-height:none}body{background:#fff}}
 </style>
 </head>
@@ -117,7 +118,7 @@ function render(){
   const m=$("#main");
   if(!ready){m.innerHTML='<div class="empty">Chargement des données…</div>';return}
   
-  ({dash:rDash,chefs:rChefs,courriers:rCour,pv:rPv,pres:rPres})[view.v](m);
+  ({dash:rDash,chefs:rChefs,courriers:rCour,pv:rPv,pres:rPres,acces:rAcces,journal:rJournal})[view.v](m);
 }
 function bars(obj,total){const e=Object.entries(obj).sort((a,b)=>b[1]-a[1]);const mx=Math.max(1,...e.map(x=>x[1]));
   return e.map(([k,v])=>`<div class="bar"><span class="lab" title="${esc(k)}">${esc(k)}</span><i style="width:${v/mx*100}%"></i><em>${v}</em></div>`).join("")||'<div class="muted">Aucune donnée</div>'}
@@ -413,20 +414,54 @@ function loginScreen(msg){$("#nav").style.display="none";$("#logout").style.disp
   $("#main").innerHTML=`<div class="card" style="max-width:420px;margin:30px auto;border-top:4px solid var(--gold)"><div style="text-align:center"><img src="logo.png" alt="" style="width:110px"></div><h2 style="margin:6px 0 4px;text-align:center">Connexion</h2><p class="muted" style="margin:0 0 14px;text-align:center">Accès réservé au Commissaire de District et au Responsable de l'Administration.</p>
   ${msg?`<div class="alert">${esc(msg)}</div>`:""}<div class="f"><div class="w"><label for="em">Adresse e-mail</label><input id="em" type="email" autocomplete="username"></div>
   <div class="w"><label for="pw">Mot de passe</label><input id="pw" type="password" autocomplete="current-password"></div></div>
-  <div class="tools" style="margin-top:14px"><button class="b p" id="lg">Se connecter</button></div><p class="muted" style="margin-top:12px">Utilisez le même e-mail et le même mot de passe que pour l'application de gestion d'Ichthus. Les comptes sont créés par le Responsable de l'Administration.</p></div>`;
+  <div class="tools" style="margin-top:14px"><button class="b p" id="lg">Se connecter</button><button class="b" id="fg">Mot de passe oublié ?</button></div><p class="muted" style="margin-top:12px">Utilisez le même e-mail et le même mot de passe que pour l'application de gestion d'Ichthus. Les comptes sont créés par le Responsable de l'Administration.</p></div>`;
   const go=async(sign)=>{const email=$("#em").value.trim(),password=$("#pw").value;if(!email||password.length<8)return toast("E-mail et mot de passe (8 caractères minimum) requis.");
     const r=sign?await SB.auth.signUp({email,password}):await SB.auth.signInWithPassword({email,password});
     if(r.error)return toast(/confirm/i.test(r.error.message)?"Confirmez d'abord votre adresse via le lien reçu par e-mail.":/Invalid login/i.test(r.error.message)?"E-mail ou mot de passe incorrect.":r.error.message);
     if(sign&&!r.data.session)return loginScreen("Compte créé. Ouvrez le lien de confirmation reçu par e-mail, puis revenez ici vous connecter.");start()};
-  $("#lg").onclick=()=>go(false);$("#pw").onkeydown=e=>{if(e.key==="Enter")go(false)}}
-async function start(){const {data:{session}}=await SB.auth.getSession();if(!session)return loginScreen();
+  $("#lg").onclick=()=>go(false);
+  $("#fg").onclick=async()=>{const email=$("#em").value.trim();if(!email)return toast("Saisissez d'abord votre adresse e-mail.");
+    const r=await SB.auth.resetPasswordForEmail(email,{redirectTo:location.origin+"/"});if(r.error)return toast(r.error.message);
+    loginScreen("Si un compte existe pour cette adresse, un lien de réinitialisation vient d'être envoyé. Ouvrez-le sur cet appareil.")};$("#pw").onkeydown=e=>{if(e.key==="Enter")go(false)}}
+function newPwScreen(){$("#nav").style.display="none";$("#main").innerHTML=`<div class="card" style="max-width:420px;margin:30px auto"><h2 style="margin:0 0 10px">Nouveau mot de passe</h2><div class="f"><div class="w"><label for="np">Nouveau mot de passe (8 caractères minimum)</label><input id="np" type="password" autocomplete="new-password"></div><div class="w"><label for="np2">Confirmez</label><input id="np2" type="password" autocomplete="new-password"></div></div><div class="tools" style="margin-top:14px"><button class="b p" id="npok">Enregistrer</button></div></div>`;
+  $("#npok").onclick=async()=>{const a=$("#np").value,b=$("#np2").value;if(a.length<8)return toast("8 caractères minimum.");if(a!==b)return toast("Les deux mots de passe diffèrent.");const r=await SB.auth.updateUser({password:a});if(r.error)return toast(r.error.message);toast("Mot de passe modifié.");history.replaceState(null,"",location.pathname);start()}}
+let ROLE="lecteur",RECOV=false;SB.auth.onAuthStateChange(ev=>{if(ev==="PASSWORD_RECOVERY"){RECOV=true;newPwScreen()}});
+const ROLES={admin:"Administrateur",editeur:"Éditeur",lecteur:"Lecteur"};
+async function start(){if(RECOV||/type=recovery/.test(location.hash))return;const {data:{session}}=await SB.auth.getSession();if(!session)return loginScreen();
   const ok=await SB.rpc("dist_autorise");if(!ok.data){await SB.auth.signOut();return loginScreen("Cette adresse n'est pas autorisée à accéder à la plateforme.")}
-  $("#nav").style.display="";$("#logout").style.display="";$("#who").textContent="· "+session.user.email;ready=false;render();
+  ROLE=(await SB.rpc("dist_role")).data||"lecteur";document.body.classList.toggle("ro",ROLE==="lecteur");
+  document.querySelector(".ro-banner")?.remove();if(ROLE==="lecteur")document.body.insertAdjacentHTML("afterbegin",'<div class="ro-banner">Accès en lecture seule</div>');
+  const nav=$("#nav");nav.querySelectorAll(".xadm").forEach(b=>b.remove());
+  nav.insertAdjacentHTML("beforeend",'<button data-v="journal" class="xadm">Journal</button>'+(ROLE==="admin"?'<button data-v="acces" class="xadm">Accès</button>':""));
+  $("#nav").style.display="";$("#logout").style.display="";$("#who").textContent="· "+session.user.email+" ("+ROLES[ROLE]+")";ready=false;render();
   ["chefs","courriers","pv","presences"].forEach(c=>db.collection(c).onSnapshot());}
 $("#logout").onclick=async()=>{await SB.auth.signOut();PE=null;PR=null;loginScreen()};
 setInterval(()=>{if(db&&document.visibilityState==="visible"&&!busy())["chefs","courriers","pv","presences"].forEach(load)},60000);
+async function callAcces(body){const {data:{session}}=await SB.auth.getSession();const r=await fetch("https://egaistwdfexyjqlxcqsi.supabase.co/functions/v1/dist-acces",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+session.access_token,apikey:"sb_publishable_hYzlROmSZopsci6prOphlA_jqsngnSp"},body:JSON.stringify(body)});const j=await r.json().catch(()=>({error:"Réponse invalide"}));if(!r.ok||j.error)throw new Error(j.error||"Erreur");return j}
+async function rAcces(m){if(ROLE!=="admin"){m.innerHTML='<div class="card empty">Réservé à l\'administrateur.</div>';return}
+  m.innerHTML='<div class="empty">Chargement…</div>';const {data:A}=await SB.from("dist_acces").select("*").order("created_at");const me=(await SB.auth.getUser()).data.user.email.toLowerCase();
+  m.innerHTML=`<div class="card"><h3>Ajouter une personne</h3><div class="f"><div><label for="ae">E-mail</label><input id="ae" type="email"></div><div><label for="an">Nom et fonction</label><input id="an" placeholder="Ex. : ADDA Marcel – Commissaire de District"></div>
+   <div><label for="ar">Rôle</label><select id="ar"><option value="lecteur">Lecteur (consultation)</option><option value="editeur">Éditeur (saisie et modification)</option><option value="admin">Administrateur (gère les accès)</option></select></div>
+   <div><label for="ap">Mot de passe provisoire</label><input id="ap" placeholder="8 caractères minimum"></div></div>
+   <p class="muted">Si la personne a déjà un compte (application Ichthus), le mot de passe provisoire est ignoré : elle garde le sien. Sinon, transmettez-lui ce mot de passe et invitez-la à le changer.</p>
+   <div class="tools"><button class="b p" id="aok">Donner l'accès</button></div></div>
+  <div class="card"><h3>Personnes autorisées (${A.length})</h3><div class="list">${A.map(a=>`<div class="row" style="cursor:default;flex-wrap:wrap"><div class="av">${esc((a.nom||a.email)[0].toUpperCase())}</div><div class="t"><b>${esc(a.nom||a.email)}</b><small>${esc(a.email)}</small></div>
+   <select data-r="${esc(a.email)}" style="width:auto" ${a.email===me?"disabled":""}>${Object.entries(ROLES).map(([k,v])=>`<option value="${k}" ${a.role===k?"selected":""}>${v}</option>`).join("")}</select>
+   <button class="b" data-pw="${esc(a.email)}">Nouveau mot de passe</button>${a.email===me?"":`<button class="b d" data-x="${esc(a.email)}">Retirer</button>`}</div>`).join("")}</div></div>
+  <div class="card"><h3>Sauvegarde</h3><p class="muted">Téléchargez à tout moment l'intégralité des données du District (fichier JSON).</p><div class="tools"><button class="b" id="exp">Exporter toutes les données</button></div></div>`;
+  $("#aok").onclick=async()=>{const email=$("#ae").value.trim();if(!email)return toast("Indiquez l'e-mail.");try{const r=await callAcces({action:"creer",email,nom:$("#an").value.trim(),role:$("#ar").value,password:$("#ap").value});toast(r.created?"Compte créé et accès donné.":"Accès donné (compte existant).");rAcces(m)}catch(e){toast(e.message)}};
+  m.querySelectorAll("[data-r]").forEach(sl=>sl.onchange=async()=>{const a=A.find(x=>x.email===sl.dataset.r);try{await callAcces({action:"creer",email:a.email,nom:a.nom,role:sl.value});toast("Rôle modifié.")}catch(e){toast(e.message)}});
+  m.querySelectorAll("[data-pw]").forEach(b=>b.onclick=()=>{dlg("Nouveau mot de passe",`<p>Pour <b>${esc(b.dataset.pw)}</b></p><input id="npw" placeholder="8 caractères minimum">`,`<button class="b p" id="npwok">Enregistrer</button>`);
+    $("#npwok").onclick=async()=>{try{await callAcces({action:"reinitialiser",email:b.dataset.pw,password:$("#npw").value});$("#dlg").close();toast("Mot de passe modifié. Transmettez-le à la personne.")}catch(e){toast(e.message)}}});
+  m.querySelectorAll("[data-x]").forEach(b=>b.onclick=async()=>{if(!confirm("Retirer l'accès de "+b.dataset.x+" ?"))return;try{await callAcces({action:"retirer",email:b.dataset.x});toast("Accès retiré.");rAcces(m)}catch(e){toast(e.message)}});
+  $("#exp").onclick=async()=>{const all={date:new Date().toISOString()};for(const c of ["chefs","courriers","pv","presences"]){const {data}=await SB.from("dist_"+c).select("*");all[c]=data}fileSave("sauvegarde-district-"+today()+".json",new Blob([JSON.stringify(all,null,1)],{type:"application/json"}))}}
+async function rJournal(m){m.innerHTML='<div class="empty">Chargement…</div>';const {data,error}=await SB.from("dist_journal").select("*").order("at",{ascending:false}).limit(200);if(error){m.innerHTML='<div class="card empty">'+esc(error.message)+'</div>';return}
+  const T={chefs:"Fiche chef",courriers:"Courrier",pv:"Procès-verbal",presences:"Liste de présence"},Ac={INSERT:"Création",UPDATE:"Modification",DELETE:"Suppression"};
+  const lab=d=>d?(d.numero||d.ref||"")+" "+(d.nom?d.nom+" "+(d.prenoms||""):d.titre||d.objet||""):"";
+  m.innerHTML=`<div class="card" style="padding:0;overflow:hidden">${data.length?data.map(j=>`<div class="rr pvg" style="cursor:default"><span class="num"><b style="font-size:13px">${esc(new Date(j.at).toLocaleDateString("fr-FR"))}</b><small>${esc(new Date(j.at).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}))}</small></span><span><span class="tag ${j.action==="DELETE"?"bad":j.action==="INSERT"?"ok":""}">${Ac[j.action]}</span></span><span class="who">${esc(lab(j.apres||j.avant))}</span><span class="obj">${esc(T[j.tab]||j.tab)}</span><span class="dt">${esc(j.email||"système")}</span></div>`).join(""):'<div class="empty">Aucune modification enregistrée pour l\'instant.</div>'}</div><p class="muted">Les 200 dernières opérations, avec l'auteur et l'heure.</p>`}
 start();
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker'
+ in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
 </html>
