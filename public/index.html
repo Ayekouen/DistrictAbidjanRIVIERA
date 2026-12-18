@@ -127,7 +127,7 @@ main{animation:fade .25s ease}@keyframes fade{from{opacity:.4;transform:translat
 .qa{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:12px;position:relative;z-index:1}.qa button{display:flex;flex-direction:column;align-items:center;gap:5px;padding:11px 4px;border-radius:14px;border:1px solid #ffffff30;background:#ffffff14;color:#fff;font:600 12px system-ui;cursor:pointer}.qa button:hover{background:#ffffff26}
 .qa2{grid-template-columns:repeat(4,1fr);margin:0 0 14px}.qa2 button{background:var(--card);color:var(--ink);border-color:var(--line)}.qa2 button svg{color:var(--gold)}
 @media(max-width:720px){.qa{grid-template-columns:repeat(3,1fr)}.qa2{grid-template-columns:repeat(2,1fr)}.hero{padding:18px}.hs kbd{display:none}}
-.dgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:14px}.dgrid .span2{grid-column:span 2}@media(max-width:900px){.dgrid{grid-template-columns:1fr}.dgrid .span2{grid-column:auto}}
+.dgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:14px}.dgrid .span2{grid-column:span 2}@media(max-width:900px){.dgrid{grid-template-columns:minmax(0,1fr)}.dgrid .span2{grid-column:auto}}
 .dgrid h3 svg{vertical-align:-3px;color:var(--gold)}
 .todo{display:flex;flex-direction:column;gap:6px}.td{display:flex;align-items:center;gap:12px;text-align:left;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;font:inherit}
 .td .ti{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;flex:none}.td.bad .ti{background:#b4231818;color:#b42318}.td.warn .ti{background:#b07a2e1f;color:#b07a2e}.td.info .ti{background:#1b6f7f18;color:#1b6f7f}
@@ -164,7 +164,20 @@ main{animation:fade .25s ease}@keyframes fade{from{opacity:.4;transform:translat
 .dacts{display:flex;flex-wrap:wrap;gap:8px;margin:14px 16px 0}.dacts svg{vertical-align:-3px}
 </style><style>@media(max-width:720px){#lst .row{display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"a t t" "a g h";column-gap:12px;row-gap:6px}
 #lst .row>:first-child{grid-area:a}#lst .row .t{grid-area:t}#lst .row .t b,#lst .row .t small{white-space:normal;overflow:visible;display:block}#lst .row>.tag:nth-of-type(1),#lst .row>span.tag:first-of-type{grid-area:g;justify-self:start}#lst .row>.tag:last-child{grid-area:h}
-main{padding-bottom:110px!important}}</style></head>
+main{padding-bottom:110px!important}}</style><style>@media(max-width:720px){
+header{padding:10px 14px 14px!important;position:sticky;top:0;z-index:15}header .brand{gap:10px;align-items:center}.brand img{width:38px!important;height:38px!important}
+header h1{font-size:0!important;line-height:1.2}header h1:after{content:"District Requin Lancette";font-size:15px}header p{display:none}
+#main{padding:12px 12px 110px!important}
+.kpis{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px}.kpi{padding:10px!important;min-height:0!important}.kpi b{font-size:20px!important}.kpi span{font-size:11px!important;line-height:1.25}.kpi:after{display:none!important}
+.sk{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+.secseg button,.seg button{padding:7px 12px!important;font-size:13px}
+.hero h2{font-size:22px}.hero{border-radius:18px}.qa button{padding:9px 2px;font-size:11px}
+.card{padding:14px!important;border-radius:16px}.card h3{font-size:12px}
+.td{padding:9px 10px}.td .ti{width:30px;height:30px}.td b{font-size:13px}
+.ser{grid-template-columns:repeat(3,1fr)}.rings .ring svg{width:76px;height:76px}.ring b{top:24px;font-size:15px}
+.tools{gap:6px}.tools .b,.tools button{padding:8px 12px;font-size:13px}
+dialog{width:100%!important;max-width:100%!important;margin:auto 0 0!important;border-radius:20px 20px 0 0!important;max-height:92vh!important}
+}</style><style>@media(max-width:720px){.tools{display:flex!important;flex-wrap:wrap}.tools>input{flex:1 1 100%!important;width:auto!important}.tools>select{flex:1 1 0!important;min-width:0!important;width:auto!important;font-size:12px!important;padding:8px 6px!important}}</style></head>
 <body>
 <header>
 <div class="brand"><img src="logo.png" alt="Logo du District Requin Lancette"><div><h1>Pilotage du District Abidjan Riviera « Requin Lancette »</h1>
@@ -699,7 +712,7 @@ function priorites(){const P=[],t=today();
   const inc=S.chefs.filter(c=>incomplete(c).length).length;if(inc)P.push({lvl:"info",ico:"pen",txt:`${inc} fiche(s) de chef incomplète(s)`,sub:"Matricule, téléphone, e-mail, naissance ou contact d'urgence",go:()=>go("chefs",{sub:"chefs"})});
   const o={bad:0,warn:1,info:2};return P.sort((a,b)=>o[a.lvl]-o[b.lvl])}
 function prioHTML(P,max){return P.length?`<div class="todo">${P.slice(0,max||99).map((p,i)=>`<button class="td ${p.lvl}" data-pi="${i}"><span class="ti">${ik(p.ico)}</span><span class="tt"><b>${esc(p.txt)}</b><small>${esc(p.sub||"")}</small></span><span class="tg">›</span></button>`).join("")}</div>${P.length>(max||99)?`<button class="b lnk" data-more>Voir les ${P.length} points</button>`:""}`:'<div class="okbox">'+ik("check")+' Tout est à jour. Aucun point en attente.</div>'}
-function bindPrio(root,P){root.querySelectorAll("[data-pi]").forEach(b=>b.onclick=()=>P[+b.dataset.pi].go());root.querySelectorAll("[data-more]").forEach(b=>b.onclick=()=>go("sec"))}
+function bindPrio(root,P){root.querySelectorAll("[data-pi]").forEach(b=>b.onclick=()=>P[+b.dataset.pi].go());root.querySelectorAll("[data-more]").forEach(b=>b.onclick=()=>{if(view.v==="sec"){root.innerHTML=prioHTML(P);bindPrio(root,P)}else go("sec")})}
 
 /* ---- Tableau de bord (nouvelle version) ---- */
 function rDash(m){const C=S.chefs,n=C.length,fo=C.filter(formed).length,P=priorites();
@@ -716,7 +729,7 @@ function rDash(m){const C=S.chefs,n=C.length,fo=C.filter(formed).length,P=priori
    <button class="hs" id="hs">${ik("search")}<span>Rechercher un chef, un courrier, un PV…</span><kbd>/</kbd></button>
    <div class="qa"><button data-q="dep">${ik("out")}<span>Courrier départ</span></button><button data-q="arr">${ik("in")}<span>Courrier reçu</span></button><button data-q="pv">${ik("pv")}<span>Nouveau PV</span></button><button data-q="pres">${ik("check")}<span>Présences</span></button><button data-q="evt">${ik("cal")}<span>Événement</span></button><button data-q="rep">${ik("arch")}<span>Rapport mensuel</span></button></div></section>
   <div class="dgrid">
-   <div class="card span2"><h3>${ik("alert",16)} À traiter</h3><div id="pr">${prioHTML(P,6)}</div></div>
+   <div class="card span2"><h3>${ik("alert",16)} À traiter</h3><div id="pr">${prioHTML(P,matchMedia('(max-width:720px)').matches?4:6)}</div></div>
    <div class="card"><h3>${ik("cal",16)} Les 14 prochains jours</h3>${ev.length||bd.length?`<div class="tl">${[...ev.map(e=>({d:e.d,h:`<i style="background:${e.c}"></i><b>${esc(e.t)}</b><small>${esc(e.k||"")}${e.ev&&e.ev.lieu?" · "+esc(e.ev.lieu):""}</small>`,a:e.ev?`data-ev="${esc(e.ev.id)}"`:""})),...bd.map(x=>({d:x.d,h:`<i style="background:#b07a2e"></i><b>Anniversaire · ${esc(x.c.prenoms.split(" ")[0]+" "+x.c.nom)}</b><small>${esc(short(x.c.groupe))}${waLink(x.c.tel,bdayMsg(x.c))?` · <a target="_blank" rel="noopener" href="${esc(waLink(x.c.tel,bdayMsg(x.c)))}" onclick="event.stopPropagation()">Souhaiter sur WhatsApp</a>`:""}</small>`,a:`data-id="${esc(x.c.id)}"`}))].sort((a,b)=>a.d.localeCompare(b.d)).map(x=>`<div class="tli" ${x.a}><span class="tld"><b>${+x.d.slice(8)}</b>${esc(new Date(x.d+"T12:00").toLocaleDateString("fr-FR",{month:"short"}))}</span><span class="tlx">${x.h}</span></div>`).join("")}</div>`:'<div class="muted">Rien de prévu. <a href="#" id="toag">Ouvrir l\'agenda</a></div>'}</div>
    <div class="card"><h3>${ik("grp",16)} Indicateurs clés</h3><div class="rings">${ring(obj?Math.round(cot/obj*100):0,"Cotisants",`${cot} / ${obj}`,"#2e8b57")}${ring(n?Math.round(fo/n*100):0,"Chefs formés",`${fo} / ${n}`,"#1b6f7f")}${ring(pres,"Présence","moyenne","#b07a2e")}</div>
     <div class="mini"><span><b>${n}</b>chefs</span><span><b>${C.filter(c=>c.type==="Équipe de District").length}</b>équipe de district</span><span><b>${att}</b>courriers à traiter</span><span><b>${S.pv.length}</b>PV</span></div></div>
@@ -738,7 +751,7 @@ function rSec(m){const P=priorites(),K=S.courriers,y=new Date(),a=y.getMonth()>=
   const recent=[...K].sort((a,b)=>(b.date||"").localeCompare(a.date||"")).slice(0,5),pvr=[...S.pv].sort((a,b)=>(b.date||"").localeCompare(a.date||"")).slice(0,4);
   m.innerHTML=`<div class="kpis sk"><div class="kpi"><b>${K.filter(c=>c.sens==="Départ").length}</b><span>Courriers émis</span></div><div class="kpi"><b>${K.filter(c=>c.sens==="Arrivée").length}</b><span>Courriers reçus</span></div><div class="kpi"><b>${att.length}</b><span>À traiter</span></div><div class="kpi"><b>${S.pv.length}</b><span>PV et comptes rendus</span></div><div class="kpi"><b>${acts.filter(x=>!x.done).length}</b><span>Actions de PV ouvertes</span></div></div>
   <div class="qa qa2"><button data-q="dep">${ik("out")}<span>Rédiger un courrier</span></button><button data-q="arr">${ik("in")}<span>Enregistrer un courrier reçu</span></button><button data-q="pv">${ik("pv")}<span>Nouveau PV</span></button><button data-q="pres">${ik("check")}<span>Liste de présence</span></button></div>
-  <div class="dgrid"><div class="card span2"><h3>${ik("alert",16)} À traiter par le secrétariat</h3><div id="pr">${prioHTML(P)}</div></div>
+  <div class="dgrid"><div class="card span2"><h3>${ik("alert",16)} À traiter par le secrétariat</h3><div id="pr">${prioHTML(P,6)}</div></div>
   <div class="card"><h3>${ik("arch",16)} Numérotation ${an}</h3><div class="ser">${series.map(s=>`<div><span>${s.l}</span><b>${s.last?String(s.last).padStart(3,"0"):"—"}</b><small>prochain : ${String(s.last+1).padStart(3,"0")}</small></div>`).join("")}</div></div>
   <div class="card"><h3>${ik("folder",16)} Derniers courriers</h3><div class="list">${recent.map(rowCour).join("")||'<div class="muted">Aucun courrier.</div>'}</div></div>
   <div class="card"><h3>${ik("pv",16)} Dernières réunions</h3><div class="list">${pvr.map(p=>`<div class="row" data-p="${esc(p.id)}"><div class="av">${ik("pv",16)}</div><div class="t"><b>${esc(p.titre||p.type)}</b><small>${esc(fr(p.date))} · ${esc(p.ref||"")}</small></div><span class="tag ${p.statut==="Validé"?"ok":"warn"}">${esc(p.statut||"Brouillon")}</span></div>`).join("")||'<div class="muted">Aucun PV.</div>'}</div></div></div>`;
