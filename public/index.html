@@ -76,6 +76,10 @@ button.b{border-radius:99px}button.p{background:linear-gradient(135deg,#b07a2e,#
 .rh{background:linear-gradient(90deg,#0e2a3f,#1b6f7f);color:#f8f3e8}.rr:hover{background:#e4b27522}
 .wa{display:inline-flex;align-items:center;gap:6px;background:#25d366;color:#fff!important;text-decoration:none;border-radius:99px;padding:6px 12px;font-weight:600;font-size:13px;white-space:nowrap}
 .today{border:2px solid var(--gold);border-radius:12px;background:#e4b27522}
+nav button i{font-style:normal;margin-right:6px}
+@media(max-width:720px){nav{position:fixed;left:0;right:0;bottom:0;z-index:20;background:#0e2a3f;padding:6px 4px calc(6px + env(safe-area-inset-bottom));gap:2px;justify-content:space-around;overflow-x:auto;box-shadow:0 -4px 16px #0004;border-top:2px solid #b07a2e}
+ nav button{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border-radius:12px;background:none;font-size:10px;white-space:nowrap}
+ nav button i{margin:0;font-size:20px}main{padding-bottom:90px}header{padding-bottom:18px}header h1{font-size:15px}header p{font-size:11px}}
 .ro button.p,.ro .b.d,.ro #add{display:none!important}.ro-banner{background:#1b6f7f;color:#fff;text-align:center;font-size:13px;padding:6px}
 @media print{header,nav,.tools,.df,button{display:none!important}dialog{position:static;width:100%;max-height:none}body{background:#fff}}
 </style>
@@ -85,11 +89,11 @@ button.b{border-radius:99px}button.p{background:linear-gradient(135deg,#b07a2e,#
 <div class="brand"><img src="logo.png" alt="Logo du District Requin Lancette"><div><h1>Pilotage du District Abidjan Riviera « Requin Lancette »</h1>
 <p>ASCCI · Secrétariat et Administration · Engagement – Unité – Solidarité · Année scoute 2026-2027 <span id="who" style="opacity:.8"></span> <button id="logout" style="display:none;background:none;border:1px solid #e4b27599;color:#e4b275;border-radius:6px;padding:2px 8px;font:inherit;font-size:12px;cursor:pointer">Déconnexion</button></p></div></div>
 <nav id="nav">
-<button data-v="dash" class="on">Tableau de bord</button>
-<button data-v="chefs">Annuaire des chefs</button>
-<button data-v="courriers">Courriers</button>
-<button data-v="pv">Procès-verbaux</button>
-<button data-v="pres">Présences</button>
+<button data-v="dash" class="on"><i>🏠</i><span>Accueil</span></button>
+<button data-v="chefs"><i>👥</i><span>Chefs</span></button>
+<button data-v="courriers"><i>✉️</i><span>Courriers</span></button>
+<button data-v="pv"><i>📝</i><span>PV</span></button>
+<button data-v="pres"><i>✅</i><span>Présences</span></button>
 </nav>
 </header>
 <main id="main"><div class="empty">Chargement des données…</div></main>
@@ -432,7 +436,7 @@ async function start(){if(RECOV||/type=recovery/.test(location.hash))return;cons
   ROLE=(await SB.rpc("dist_role")).data||"lecteur";document.body.classList.toggle("ro",ROLE==="lecteur");
   document.querySelector(".ro-banner")?.remove();if(ROLE==="lecteur")document.body.insertAdjacentHTML("afterbegin",'<div class="ro-banner">Accès en lecture seule</div>');
   const nav=$("#nav");nav.querySelectorAll(".xadm").forEach(b=>b.remove());
-  nav.insertAdjacentHTML("beforeend",'<button data-v="journal" class="xadm">Journal</button>'+(ROLE==="admin"?'<button data-v="acces" class="xadm">Accès</button>':""));
+  nav.insertAdjacentHTML("beforeend",'<button data-v="journal" class="xadm"><i>🕘</i><span>Journal</span></button>'+(ROLE==="admin"?'<button data-v="acces" class="xadm"><i>🔐</i><span>Accès</span></button>':""));
   $("#nav").style.display="";$("#logout").style.display="";$("#who").textContent="· "+session.user.email+" ("+ROLES[ROLE]+")";ready=false;render();
   ["chefs","courriers","pv","presences"].forEach(c=>db.collection(c).onSnapshot());}
 $("#logout").onclick=async()=>{await SB.auth.signOut();PE=null;PR=null;loginScreen()};
