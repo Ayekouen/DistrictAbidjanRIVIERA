@@ -76,10 +76,10 @@ button.b{border-radius:99px}button.p{background:linear-gradient(135deg,#b07a2e,#
 .rh{background:linear-gradient(90deg,#0e2a3f,#1b6f7f);color:#f8f3e8}.rr:hover{background:#e4b27522}
 .wa{display:inline-flex;align-items:center;gap:6px;background:#25d366;color:#fff!important;text-decoration:none;border-radius:99px;padding:6px 12px;font-weight:600;font-size:13px;white-space:nowrap}
 .today{border:2px solid var(--gold);border-radius:12px;background:#e4b27522}
-nav button i{font-style:normal;margin-right:6px}
+nav button i{font-style:normal;margin-right:6px;display:inline-flex}.ic{flex:none}button.b .ic{vertical-align:-3px}
 @media(max-width:720px){nav{position:fixed;left:0;right:0;bottom:0;z-index:20;background:#0e2a3f;padding:6px 4px calc(6px + env(safe-area-inset-bottom));gap:2px;justify-content:space-around;overflow-x:auto;box-shadow:0 -4px 16px #0004;border-top:2px solid #b07a2e}
  nav button{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border-radius:12px;background:none;font-size:10px;white-space:nowrap}
- nav button i{margin:0;font-size:20px}main{padding-bottom:90px}header{padding-bottom:18px}header h1{font-size:15px}header p{font-size:11px}}
+ nav button i{margin:0}nav button i .ic{width:22px;height:22px}main{padding-bottom:90px}header{padding-bottom:18px}header h1{font-size:15px}header p{font-size:11px}}
 .ro button.p,.ro .b.d,.ro #add{display:none!important}.ro-banner{background:#1b6f7f;color:#fff;text-align:center;font-size:13px;padding:6px}
 @media print{header,nav,.tools,.df,button{display:none!important}dialog{position:static;width:100%;max-height:none}body{background:#fff}}
 </style>
@@ -89,11 +89,11 @@ nav button i{font-style:normal;margin-right:6px}
 <div class="brand"><img src="logo.png" alt="Logo du District Requin Lancette"><div><h1>Pilotage du District Abidjan Riviera « Requin Lancette »</h1>
 <p>ASCCI · Secrétariat et Administration · Engagement – Unité – Solidarité · Année scoute 2026-2027 <span id="who" style="opacity:.8"></span> <button id="logout" style="display:none;background:none;border:1px solid #e4b27599;color:#e4b275;border-radius:6px;padding:2px 8px;font:inherit;font-size:12px;cursor:pointer">Déconnexion</button></p></div></div>
 <nav id="nav">
-<button data-v="dash" class="on"><i>🏠</i><span>Accueil</span></button>
-<button data-v="chefs"><i>👥</i><span>Chefs</span></button>
-<button data-v="courriers"><i>✉️</i><span>Courriers</span></button>
-<button data-v="pv"><i>📝</i><span>PV</span></button>
-<button data-v="pres"><i>✅</i><span>Présences</span></button>
+<button data-v="dash" class="on"><i><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></svg></i><span>Accueil</span></button>
+<button data-v="chefs"><i><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.4 3.4-5.5 6.5-5.5s5.7 2.1 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8"/><path d="M18.5 14.8c1.7.8 2.7 2.6 3 5.2"/></svg></i><span>Chefs</span></button>
+<button data-v="courriers"><i><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6.5 8.5 7 8.5-7"/></svg></i><span>Courriers</span></button>
+<button data-v="pv"><i><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M8 13h8M8 17h5"/></svg></i><span>PV</span></button>
+<button data-v="pres"><i><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m8 12.5 3 3 5-6"/></svg></i><span>Présences</span></button>
 </nav>
 </header>
 <main id="main"><div class="empty">Chargement des données…</div></main>
@@ -134,7 +134,7 @@ function rDash(m){
   const mo=new Date().getMonth()+1,ann=C.filter(c=>{const p=(c.naissance||"").split("/");return +p[1]===mo}).sort((a,b)=>+a.naissance.split("/")[0]-+b.naissance.split("/")[0]);
   const grp=count(C.filter(c=>c.type==="Groupe"),c=>short(c.groupe));
   const manq=GROUPES.map(short).filter(g=>!grp[g]);
-  m.innerHTML=`<div class="tools" style="justify-content:flex-end"><button class="b p" id="rep">📄 Rapport mensuel</button></div><div class="kpis">
+  m.innerHTML=`<div class="tools" style="justify-content:flex-end"><button class="b p" id="rep"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg> Rapport mensuel</button></div><div class="kpis">
   <div class="kpi"><b>${n}</b><span>Chefs recensés</span></div>
   <div class="kpi"><b>${ed}</b><span>Équipe de District</span></div>
   <div class="kpi"><b>${n?Math.round(fo/n*100):0} %</b><span>Chefs formés (${fo})</span></div>
@@ -152,7 +152,7 @@ function rDash(m){
   <div class="card"><h3>Chefs par unité</h3>${bars(count(C.filter(c=>c.type==="Groupe"),c=>c.unite))}</div>
   <div class="card"><h3>Niveau de formation</h3>${bars(count(C,c=>c.formation))}</div>
   <div class="card"><h3>Répartition par sexe</h3>${bars(count(C,c=>c.sexe))}</div>
-  <div class="card"><h3>🎂 Anniversaires du mois</h3>${ann.length?`<div class="list">${ann.map(c=>{const td=+c.naissance.split("/")[0]===new Date().getDate();const l=waLink(c.tel,bdayMsg(c));return `<div class="row ${td?"today":""}" data-id="${esc(c.id)}"><div class="av">${td?"🎉":esc(ini(c))}</div><div class="t"><b>${esc(c.nom+" "+c.prenoms)}</b><small>${esc(c.naissance.slice(0,5))}${td?" · aujourd'hui !":""} · ${esc(short(c.groupe))}</small></div>${l?`<a class="wa" target="_blank" rel="noopener" href="${esc(l)}" onclick="event.stopPropagation()">Souhaiter</a>`:""}</div>`}).join("")}</div>`:'<div class="muted">Aucun anniversaire ce mois-ci.</div>'}</div>
+  <div class="card"><h3><svg class="ic" style="vertical-align:-3px" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8"/><path d="M4 16c1.5 1 3 1 4.5 0s3-1 4.5 0 3 1 4.5 0 2-.7 2.5-.5"/><path d="M2 21h20M12 11V7"/><path d="M12 7c-1-1-1-2.3 0-4 1 1.7 1 3 0 4z"/></svg> Anniversaires du mois</h3>${ann.length?`<div class="list">${ann.map(c=>{const td=+c.naissance.split("/")[0]===new Date().getDate();const l=waLink(c.tel,bdayMsg(c));return `<div class="row ${td?"today":""}" data-id="${esc(c.id)}"><div class="av">${td?'<svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20 9 7l8 8z"/><path d="M14 4v2M19 9h2M17.5 5.5 19 4"/></svg>':esc(ini(c))}</div><div class="t"><b>${esc(c.nom+" "+c.prenoms)}</b><small>${esc(c.naissance.slice(0,5))}${td?" · aujourd'hui !":""} · ${esc(short(c.groupe))}</small></div>${l?`<a class="wa" target="_blank" rel="noopener" href="${esc(l)}" onclick="event.stopPropagation()">Souhaiter</a>`:""}</div>`}).join("")}</div>`:'<div class="muted">Aucun anniversaire ce mois-ci.</div>'}</div>
   <div class="card"><h3>Courriers à traiter</h3>${att.length?`<div class="list">${att.slice(0,6).map(rowCour).join("")}</div>`:'<div class="muted">Aucun courrier en attente.</div>'}</div>
   </div>`;
   $("#rep").onclick=showReport;
@@ -265,7 +265,7 @@ function rPvEdit(m){const o=PE,locked=o.statut&&o.statut!=="Brouillon"&&o.id;con
   <div class="df" style="position:static;padding:14px 0 0;border:0;justify-content:flex-start">${o.id?'<button class="b d" id="del">Supprimer</button>':""}<button class="b p" id="ok">Enregistrer</button></div></div>
   <div class="card sheet"><h3>Document mis en forme</h3><p class="muted" id="hint">${dirtyTxt?"Texte modifié : il n'est plus régénéré automatiquement.":"L'aperçu se construit à partir de vos notes. Modifiable directement."}</p>
   <div id="pvt" contenteditable="true"></div>
-  <div class="tools" style="margin-top:10px"><button class="b hide" id="ai">✦ Rédiger avec Claude</button><button class="b" id="regen">Régénérer</button><button class="b" id="cp">Copier</button><button class="b" id="doc">Word (.doc)</button><button class="b" id="conv">Convocation</button><button class="b" id="convwa">💬 Convoquer par WhatsApp</button><button class="b" id="emar">Émargement</button></div>
+  <div class="tools" style="margin-top:10px"><button class="b hide" id="ai">✦ Rédiger avec Claude</button><button class="b" id="regen">Régénérer</button><button class="b" id="cp">Copier</button><button class="b" id="doc">Word (.doc)</button><button class="b" id="conv">Convocation</button><button class="b" id="convwa"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5.2A8.5 8.5 0 1 1 21 12z"/></svg> Convoquer par WhatsApp</button><button class="b" id="emar">Émargement</button></div>
   <div id="ret" class="hide"><label for="rq">Retoucher avec Claude</label><div class="chips" id="pres"></div><textarea id="rq" rows="2" placeholder="Ex. : rendre le point 2 plus détaillé…"></textarea><div class="tools" style="margin-top:6px"><button class="b p" id="rgo">Appliquer</button><button class="b hide" id="rundo">Annuler la retouche</button></div></div></div></div>`;
   const P=k=>$("#p_"+k),rd=()=>{PF.forEach(k=>o[k]=P(k).value.trim())},T=$("#pvt");
   const prev=(f)=>{rd();if(!dirtyTxt||f)T.textContent=pvDraft(o)};T.textContent=dirtyTxt&&o.texte?o.texte:pvDraft(o);
@@ -340,7 +340,7 @@ function rPresEdit(m){const e=PR,P=e.participants;const pres=P.filter(p=>p.prese
   <div class="card sheet"><div class="seance"><span>Présents</span><b>${pres} / ${P.length}</b><span class="muted">${P.length?Math.round(pres/P.length*100):0} % · touchez un nom pour pointer</span></div>
    ${Object.keys(byG).length>1?`<div class="muted" style="margin-bottom:8px">${Object.entries(byG).map(([g,[n,p]])=>`${esc(g)} ${p}/${n}`).join(" · ")}</div>`:""}
    <div class="list" id="pl">${P.length?P.map((p,i)=>`<div class="row" data-i="${i}"><div class="av" style="${p.present?"background:var(--teal);color:#fff":""}">${p.present?"✓":esc((p.nom||"?")[0])}</div><div class="t"><b>${esc(p.nom)}</b><small>${esc(p.fonction||"")}${p.groupe?" · "+esc(short(p.groupe)):""}${p.heure?" · arrivé(e) à "+esc(p.heure):""}</small></div><button class="b d" data-x="${i}" style="padding:4px 9px" aria-label="Retirer">✕</button></div>`).join(""):'<div class="empty">Ajoutez des participants à gauche.</div>'}</div>
-   <div class="tools" style="margin-top:12px"><button class="b" id="cwa">💬 Convoquer</button><button class="b" id="all">Tous présents</button><button class="b" id="emar">Feuille d'émargement</button><button class="b" id="csv2">Exporter</button></div>
+   <div class="tools" style="margin-top:12px"><button class="b" id="cwa"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5.2A8.5 8.5 0 1 1 21 12z"/></svg> Convoquer</button><button class="b" id="all">Tous présents</button><button class="b" id="emar">Feuille d'émargement</button><button class="b" id="csv2">Exporter</button></div>
    <div class="df" style="position:static;padding:12px 0 0;border:0;justify-content:flex-start">${e.id?'<button class="b d" id="del">Supprimer</button>':""}<button class="b p" id="ok">Enregistrer</button></div></div></div>`;
   const rd=()=>{["titre","type","date","lieu"].forEach(k=>e[k]=$("#e_"+k).value.trim())};
   const has=c=>P.some(p=>p.cid===c.id);const addC=c=>{if(!has(c))P.push({cid:c.id,nom:c.nom+" "+c.prenoms,fonction:c.fonction||"",groupe:c.groupe||"",tel:c.tel||"",present:false})};
@@ -436,7 +436,7 @@ async function start(){if(RECOV||/type=recovery/.test(location.hash))return;cons
   ROLE=(await SB.rpc("dist_role")).data||"lecteur";document.body.classList.toggle("ro",ROLE==="lecteur");
   document.querySelector(".ro-banner")?.remove();if(ROLE==="lecteur")document.body.insertAdjacentHTML("afterbegin",'<div class="ro-banner">Accès en lecture seule</div>');
   const nav=$("#nav");nav.querySelectorAll(".xadm").forEach(b=>b.remove());
-  nav.insertAdjacentHTML("beforeend",'<button data-v="journal" class="xadm"><i>🕘</i><span>Journal</span></button>'+(ROLE==="admin"?'<button data-v="acces" class="xadm"><i>🔐</i><span>Accès</span></button>':""));
+  nav.insertAdjacentHTML("beforeend",'<button data-v="journal" class="xadm"><i><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></i><span>Journal</span></button>'+(ROLE==="admin"?'<button data-v="acces" class="xadm"><i><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg></i><span>Accès</span></button>':""));
   $("#nav").style.display="";$("#logout").style.display="";$("#who").textContent="· "+session.user.email+" ("+ROLES[ROLE]+")";ready=false;render();
   ["chefs","courriers","pv","presences"].forEach(c=>db.collection(c).onSnapshot());}
 $("#logout").onclick=async()=>{await SB.auth.signOut();PE=null;PR=null;loginScreen()};
