@@ -131,7 +131,14 @@ main{animation:fade .25s ease}@keyframes fade{from{opacity:.4;transform:translat
 <button data-v="pres"><i><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m8 12.5 3 3 5-6"/></svg></i><span>Présences</span></button>
 <button data-v="agenda"><i><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M3 9.5h18M8 3v3M16 3v3"/></svg></i><span>Agenda</span></button>
 <button data-v="fin"><i><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/></svg></i><span>Finances</span></button>
-</nav>
+<button id="more" type="button"><i><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></i><span>Plus</span></button>
+</nav><style>#more{display:none}
+@media(max-width:720px){nav{overflow:visible!important;justify-content:space-around!important}nav button:not([data-v=dash]):not([data-v=chefs]):not([data-v=courriers]):not([data-v=agenda]):not(#more){display:none!important}#more{display:flex!important}nav button{flex:1;min-width:0}
+.sheet{position:fixed;inset:auto 0 0 0;margin:0;width:100%;max-width:none;border:0;border-radius:20px 20px 0 0;padding:14px 14px calc(18px + env(safe-area-inset-bottom));background:var(--card);box-shadow:0 -10px 30px #0005}
+.sheet::backdrop{background:#0e2a3f66}.sheet h4{margin:4px 6px 12px;font:700 13px system-ui;letter-spacing:.08em;text-transform:uppercase;color:var(--gold)}
+.sgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.sgrid button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 6px;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 13px system-ui}
+.sgrid button.on{border-color:var(--gold);background:#b07a2e22;color:var(--gold)}.sgrid svg{width:22px;height:22px}}</style>
+<dialog id="sheet" class="sheet"></dialog>
 </header>
 <main id="main"><div class="empty">Chargement des données…</div></main>
 <dialog id="dlg"></dialog>
@@ -153,7 +160,14 @@ const today=()=>new Date().toISOString().slice(0,10);
 const formed=c=>c.formation&&c.formation!=="Aucune formation";
 const incomplete=c=>["matricule","tel","email","naissance","telUrgence"].filter(k=>!c[k]);
 
-document.getElementById("nav").onclick=e=>{const b=e.target.closest("button");if(!b)return;view.v=b.dataset.v;document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x===b));render()};
+const MAIN4=["dash","chefs","courriers","agenda"];
+function markMore(){const m=document.getElementById("more");if(m)m.classList.toggle("on",!MAIN4.includes(view.v))}
+function openMore(){const sh=document.getElementById("sheet");const bs=[...document.querySelectorAll("#nav button[data-v]")].filter(b=>!MAIN4.includes(b.dataset.v));
+  const lo=document.getElementById("logout");
+  sh.innerHTML='<h4>Autres modules</h4><div class="sgrid">'+bs.map(b=>`<button data-v="${b.dataset.v}" class="${view.v===b.dataset.v?"on":""}">${b.querySelector("i").innerHTML}<span>${b.querySelector("span").textContent}</span></button>`).join("")+(lo&&lo.style.display!=="none"?'<button data-x="out"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/></svg><span>Déconnexion</span></button>':"")+'</div>';
+  sh.onclick=e=>{if(e.target===sh)return sh.close();const x=e.target.closest("button");if(!x)return;sh.close();if(x.dataset.x==="out")return lo.click();view.v=x.dataset.v;document.querySelectorAll("nav button[data-v]").forEach(y=>y.classList.toggle("on",y.dataset.v===view.v));markMore();render()};
+  sh.showModal()}
+document.getElementById("nav").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.id==="more")return openMore();view.v=b.dataset.v;document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x===b));markMore();render()};
 
 function render(){
   const m=$("#main");
@@ -555,6 +569,12 @@ function printGroupe(g){const s=grpStats(g);
  printDoc(docShell("Fiche du Groupe "+short(g),`${(g.match(/\((.*)\)/)||[])[1]||""} · situation au ${new Date().toLocaleDateString("fr-FR")}`,`<div class="box"><b>Chef de Groupe :</b> ${esc(s.cg?s.cg.nom+" ("+s.cg.statut+")":"non nommé")}<br><b>Chefs recensés :</b> ${s.C.length} · <b>Formés :</b> ${s.fo} · <b>Deux bûchettes :</b> ${s.bu} · <b>Assiduité :</b> ${s.ass==null?"—":s.ass+" %"}${s.miss.length?`<br><b>Unités sans chef recensé :</b> ${esc(s.miss.join(", "))}`:""}</div>
   <h2>Liste des chefs</h2><table><tr><th>N°</th><th>Nom et prénoms</th><th>Fonction</th><th>Unité</th><th>Formation</th><th>Téléphone</th><th>Fiche</th></tr>${s.C.sort((a,b)=>(a.unite||"").localeCompare(b.unite||"")).map((c,i)=>`<tr><td>${i+1}</td><td>${esc(c.nom+" "+c.prenoms)}</td><td>${esc(c.fonction||"")}</td><td><span style="color:${brC(c.unite)};font-weight:700">${esc(c.unite||"")}</span></td><td>${esc(c.formation||"")}</td><td>${esc(c.tel||"")}</td><td>${incomplete(c).length?"À compléter":"Complète"}</td></tr>`).join("")}</table><div class="sig"><span></span><span>Le Responsable de l'Administration</span></div>`,{label:"FICHE DE GROUPE"}))}
 
+const waNum=t=>{let d=String(t||"").replace(/\D/g,"");if(!d)return"";if(d.startsWith("00"))d=d.slice(2);if(d.length===10)d="225"+d;return d};
+const waLink=(t,msg)=>{const n=waNum(t);return n?`https://wa.me/${n}?text=${encodeURIComponent(msg)}`:""};
+const findTel=nom=>{const n=(nom||"").toLowerCase().replace(/\s*\(.*\)/,"");const c=S.chefs.find(c=>(c.nom+" "+c.prenoms).toLowerCase()===n||n.startsWith(c.nom.toLowerCase()+" ")&&n.includes((c.prenoms||"").split(" ")[0].toLowerCase()));return c?c.tel:""};
+const ETY=["Réunion de l'Équipe de District","Conseil de District","Formation","Activité","Messe / célébration","Camp","Échéance administrative","Autre"];
+const EF=[["titre","Intitulé *"],["type","Type",ETY],["date","Date","date"],["fin","Date de fin (si plusieurs jours)","date"],["heure","Heure (ex. 09h00)"],["lieu","Lieu"],["responsable","Responsable"],["notes","Notes / programme",null,1]];
+const EC={"Réunion de l'Équipe de District":"#0e2a3f","Conseil de District":"#1b6f7f","Formation":"#2e8b57","Activité":"#b07a2e","Messe / célébration":"#7a3fa0","Camp":"#b42318","Échéance administrative":"#5a6670","Autre":"#5aa9e6"};
 function agendaItems(){const L=[];S.evenements.forEach(e=>e.date&&L.push({d:e.date,t:e.titre,k:e.type,c:EC[e.type]||"#b07a2e",ev:e}));
   S.pv.forEach(p=>p.date&&L.push({d:p.date,t:"PV – "+(p.titre||"Réunion"),k:"Procès-verbal",c:"#1b6f7f",auto:1}));
   S.presences.forEach(p=>p.date&&L.push({d:p.date,t:"Présences – "+(p.titre||""),k:"Liste de présence",c:"#2e8b57",auto:1}));
