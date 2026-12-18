@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pilotage du District – Requin Lancette</title>
+<meta name="theme-color" content="#0e2a3f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="logo.png">
+<link rel="apple-touch-icon" href="logo.png">
+<script src="supabase.js"></script>
+<style>
+:root{--bg:#f8f3e8;--card:#fffdf8;--ink:#2b3945;--mute:#5a6670;--line:#e7dcc6;--pri:#0e2a3f;--pri2:#efe6d3;--gold:#b07a2e;--teal:#1b6f7f;--ok:#1b6f7f;--warn:#b07a2e;--bad:#b42318}
+@media(prefers-color-scheme:dark){:root{--bg:#0b1824;--card:#112433;--ink:#efe6d3;--mute:#a9b4bd;--line:#23394b;--pri:#e4b275;--pri2:#1a3244;--gold:#e4b275;--teal:#5bbccc;--ok:#5bbccc;--warn:#e4b275;--bad:#f97066}}
+*{box-sizing:border-box}body{margin:0;font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:#0e2a3f;color:#fff;padding:14px 16px 0;border-bottom:4px solid #b07a2e}
+.brand{display:flex;gap:12px;align-items:center}.brand img{width:54px;height:54px;border-radius:50%;background:#f8f3e8;flex:none}
+h1,h2,.kpi b{font-family:Georgia,"Times New Roman",serif}.kpi{border-top:3px solid var(--gold)}.num b{color:var(--gold)!important}
+header h1{margin:0;font-size:17px}header p{margin:2px 0 10px;font-size:12px;opacity:.85}
+nav{display:flex;gap:4px;overflow-x:auto}nav button{flex:none;background:none;border:0;color:#fff;opacity:.75;padding:10px 12px;font:inherit;font-weight:600;border-bottom:3px solid transparent;cursor:pointer}
+nav button.on{opacity:1;border-color:#e4b275;color:#e4b275}
+main{max-width:1100px;margin:0 auto;padding:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+.card h3{margin:0 0 10px;font-size:14px;text-transform:uppercase;letter-spacing:.03em;color:var(--mute)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:12px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}.kpi b{display:block;font-size:26px}.kpi span{font-size:12px;color:var(--mute)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.bar{display:grid;grid-template-columns:minmax(90px,40%) 1fr 30px;gap:8px;align-items:center;font-size:13px;margin:6px 0}
+.bar i{display:block;height:10px;border-radius:5px;background:linear-gradient(90deg,var(--teal),var(--gold))}.bar em{font-style:normal;text-align:right;color:var(--mute)}
+.bar .lab{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 10px;width:100%}
+.tools input{flex:1 1 200px;width:auto}.tools select{flex:1 1 150px;width:auto}
+button.b{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:9px 12px;cursor:pointer}
+button.p{background:#0e2a3f;border-color:#0e2a3f;color:#fff}@media(prefers-color-scheme:dark){button.p{background:#b07a2e;border-color:#b07a2e}}button.d{color:var(--bad)}
+.list .row{display:flex;gap:10px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--line);cursor:pointer}.list .row:last-child{border:0}
+.av{flex:none;width:38px;height:38px;border-radius:50%;background:var(--pri2);color:var(--pri);display:grid;place-items:center;font-weight:700;font-size:13px}
+.row .t{flex:1;min-width:0}.row .t b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.row .t small{color:var(--mute);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tag{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--pri2);color:var(--pri);white-space:nowrap}
+.tag.ok{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}.tag.warn{background:color-mix(in srgb,var(--warn) 15%,transparent);color:var(--warn)}.tag.bad{background:color-mix(in srgb,var(--bad) 15%,transparent);color:var(--bad)}
+.muted{color:var(--mute);font-size:13px}.empty{padding:20px;text-align:center;color:var(--mute)}
+dialog{border:0;border-radius:14px;padding:0;width:min(640px,96vw);max-height:92vh;background:var(--card);color:var(--ink)}dialog::backdrop{background:#0008}
+.dh{position:sticky;top:0;background:var(--card);padding:14px 16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;z-index:1}.dh h2{margin:0;font-size:16px}
+.db{padding:14px 16px}.df{position:sticky;bottom:0;background:var(--card);padding:12px 16px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}.f label{font-size:12px;color:var(--mute);font-weight:600;display:block}.f .w{grid-column:1/-1}
+.kv{display:grid;grid-template-columns:150px 1fr;gap:6px 10px;font-size:14px}.kv dt{color:var(--mute)}.kv dd{margin:0;word-break:break-word}
+#status{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:99px;font-size:13px;display:none;z-index:9}
+.alert{border-left:4px solid var(--warn);padding:8px 10px;background:color-mix(in srgb,var(--warn) 8%,transparent);border-radius:6px;font-size:13px;margin:6px 0}
+.rh,.rr{display:grid;grid-template-columns:88px 92px minmax(160px,1.2fr) 2fr 100px;gap:12px;align-items:center;padding:11px 14px}
+.rh{background:var(--pri2);color:var(--pri);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.03em}
+.rr{border-top:1px solid var(--line);cursor:pointer;font-size:14px}.rr:hover{background:var(--pri2)}
+.num b{display:block;font-size:20px;color:var(--pri);line-height:1}.num small{font-size:11px;color:var(--mute)}
+.dt{color:var(--mute);font-size:13px}.who{font-weight:600}.cat{display:block;font-size:11px;font-weight:700;color:var(--mute);text-transform:uppercase}
+@media(max-width:720px){.rh{display:none}.rr{grid-template-columns:56px 1fr auto;grid-template-areas:"n w s" "n o o" "n d d";gap:2px 10px}
+.rr .num{grid-area:n;align-self:start}.rr .who{grid-area:w}.rr .obj{grid-area:o;font-size:13px}.rr .dt{grid-area:d}.rr>span:last-child{grid-area:s}}
+.pvw{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:12px;align-items:start}@media(max-width:900px){.pvw{grid-template-columns:1fr}}
+.sheet{position:sticky;top:10px;border-left:5px solid var(--pri)}#pvt{white-space:pre-wrap;font:14.5px/1.6 Georgia,serif;max-height:65vh;overflow:auto;min-height:200px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px}
+.seance{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--pri2);border-radius:10px;padding:10px 12px;margin-bottom:12px}.seance b{font-size:22px;font-variant-numeric:tabular-nums;color:var(--pri)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}.chip{font:500 13px system-ui;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:6px 11px;cursor:pointer}.chip[aria-pressed=true]{background:var(--pri);border-color:var(--pri);color:#fff}
+.ruled{font-family:Georgia,serif;line-height:1.6}.hide{display:none!important}.pvg{grid-template-columns:88px 92px 1.6fr 1fr 100px}
+@media print{header,nav,.tools,.df,button{display:none!important}dialog{position:static;width:100%;max-height:none}body{background:#fff}}
+</style>
+</head>
+<body>
+<header>
+<div class="brand"><img src="logo.png" alt="Logo du District Requin Lancette"><div><h1>Pilotage du District Abidjan Riviera « Requin Lancette »</h1>
+<p>ASCCI · Secrétariat et Administration · Engagement – Unité – Solidarité · Année scoute 2026-2027 <span id="who" style="opacity:.8"></span> <button id="logout" style="display:none;background:none;border:1px solid #e4b27599;color:#e4b275;border-radius:6px;padding:2px 8px;font:inherit;font-size:12px;cursor:pointer">Déconnexion</button></p></div></div>
+<nav id="nav">
+<button data-v="dash" class="on">Tableau de bord</button>
+<button data-v="chefs">Annuaire des chefs</button>
+<button data-v="courriers">Courriers</button>
+<button data-v="pv">Procès-verbaux</button>
+<button data-v="pres">Présences</button>
+</nav>
+</header>
+<main id="main"><div class="empty">Chargement des données…</div></main>
+<dialog id="dlg"></dialog>
+<div id="status"></div>
+<script>
+const GROUPES=["Barracoudas (Paroisse Bon Pasteur)","Ichthus (Paroisse Sainte Famille de la Riviera 2)","Ophichtes (Paroisse Notre-Dame de la Tendresse)","Orphies (Paroisse de M'Pouto)","Poissons-Sabres (Paroisse d'Anono)","Sauries (Quasi-paroisse Sacré-Cœur de Jésus de la CIAD)","Wahoos (Paroisse de M'Badon)"];
+const UNITES=["Proposition Colonie (4-8 ans)","Louveteaux","Éclaireurs","Cheminots","Routiers","Maîtrise de groupe"];
+const FORMATIONS=["Aucune formation","Prébadge","Badge","CEP","GNEKPA","STAPPRO"];
+const STATUTS=["En attente","En cours","Traité","Archivé"];
+const S={chefs:[],courriers:[],pv:[],presences:[]},view={v:"dash",q:"",g:"",t:"",f:"",cq:"",cs:"",cd:""};
+let db=null,ready=false;
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const toast=m=>{const e=$("#status");e.textContent=m;e.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display="none",2600)};
+const short=g=>(g||"").split(" (")[0]||"—";
+const ini=c=>((c.nom||"?")[0]+(c.prenoms||"")[0]||"").toUpperCase();
+const fr=d=>{if(!d)return"";const x=new Date(d);return isNaN(x)?d:x.toLocaleDateString("fr-FR")};
+const today=()=>new Date().toISOString().slice(0,10);
+const formed=c=>c.formation&&c.formation!=="Aucune formation";
+const incomplete=c=>["matricule","tel","email","naissance","telUrgence"].filter(k=>!c[k]);
+
+document.getElementById("nav").onclick=e=>{const b=e.target.closest("button");if(!b)return;view.v=b.dataset.v;document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x===b));render()};
+
+function render(){
+  const m=$("#main");
+  if(!ready){m.innerHTML='<div class="empty">Chargement des données…</div>';return}
+  
+  ({dash:rDash,chefs:rChefs,courriers:rCour,pv:rPv,pres:rPres})[view.v](m);
+}
+function bars(obj,total){const e=Object.entries(obj).sort((a,b)=>b[1]-a[1]);const mx=Math.max(1,...e.map(x=>x[1]));
+  return e.map(([k,v])=>`<div class="bar"><span class="lab" title="${esc(k)}">${esc(k)}</span><i style="width:${v/mx*100}%"></i><em>${v}</em></div>`).join("")||'<div class="muted">Aucune donnée</div>'}
+function count(arr,fn){const o={};arr.forEach(x=>{const k=fn(x)||"Non renseigné";o[k]=(o[k]||0)+1});return o}
+
+function rDash(m){
+  const C=S.chefs,n=C.length,ed=C.filter(c=>c.type==="Équipe de District").length,fo=C.filter(formed).length,bu=C.filter(c=>c.buchettes==="Oui").length,inc=C.filter(c=>incomplete(c).length);
+  const att=S.courriers.filter(c=>c.statut==="En attente"||c.statut==="En cours"),late=att.filter(c=>c.echeance&&c.echeance<today());
+  const mo=new Date().getMonth()+1,ann=C.filter(c=>{const p=(c.naissance||"").split("/");return +p[1]===mo}).sort((a,b)=>+a.naissance.split("/")[0]-+b.naissance.split("/")[0]);
+  const grp=count(C.filter(c=>c.type==="Groupe"),c=>short(c.groupe));
+  const manq=GROUPES.map(short).filter(g=>!grp[g]);
+  m.innerHTML=`<div class="kpis">
+  <div class="kpi"><b>${n}</b><span>Chefs recensés</span></div>
+  <div class="kpi"><b>${ed}</b><span>Équipe de District</span></div>
+  <div class="kpi"><b>${n?Math.round(fo/n*100):0} %</b><span>Chefs formés (${fo})</span></div>
+  <div class="kpi"><b>${bu}</b><span>Titulaires des deux bûchettes</span></div>
+  <div class="kpi"><b>${att.length}</b><span>Courriers à traiter</span></div>
+  <div class="kpi"><b>${S.pv.length}</b><span>Procès-verbaux</span></div><div class="kpi"><b>${S.presences.length?Math.round(S.presences.reduce((s,e)=>s+rate(e),0)/S.presences.length):0} %</b><span>Taux moyen de présence</span></div></div>
+  <div class="card"><h3>Points d'attention</h3>
+  ${late.length?`<div class="alert">${late.length} courrier(s) en retard sur l'échéance.</div>`:""}
+  ${inc.length?`<div class="alert">${inc.length} fiche(s) de chef incomplète(s) (matricule, téléphone, e-mail, date de naissance ou contact d'urgence).</div>`:""}
+  ${manq.length?`<div class="alert">Groupe(s) sans chef recensé : ${esc(manq.join(", "))}.</div>`:""}
+  ${n-fo?`<div class="alert">${n-fo} chef(s) sans aucune formation.</div>`:""}
+  ${!late.length&&!inc.length&&!manq.length&&n===fo?'<div class="muted">Aucun point d\'attention.</div>':""}</div>
+  <div class="grid2">
+  <div class="card"><h3>Chefs par groupe</h3>${bars(grp)}</div>
+  <div class="card"><h3>Chefs par unité</h3>${bars(count(C.filter(c=>c.type==="Groupe"),c=>c.unite))}</div>
+  <div class="card"><h3>Niveau de formation</h3>${bars(count(C,c=>c.formation))}</div>
+  <div class="card"><h3>Répartition par sexe</h3>${bars(count(C,c=>c.sexe))}</div>
+  <div class="card"><h3>Anniversaires du mois</h3>${ann.length?`<div class="list">${ann.map(c=>`<div class="row" data-id="${esc(c.id)}"><div class="av">${esc(ini(c))}</div><div class="t"><b>${esc(c.nom+" "+c.prenoms)}</b><small>${esc(c.naissance)} · ${esc(short(c.groupe))}</small></div></div>`).join("")}</div>`:'<div class="muted">Aucun anniversaire ce mois-ci.</div>'}</div>
+  <div class="card"><h3>Courriers à traiter</h3>${att.length?`<div class="list">${att.slice(0,6).map(rowCour).join("")}</div>`:'<div class="muted">Aucun courrier en attente.</div>'}</div>
+  </div>`;
+  m.querySelectorAll(".row[data-id]").forEach(r=>r.onclick=()=>showChef(r.dataset.id));
+  m.querySelectorAll(".row[data-c]").forEach(r=>r.onclick=()=>editCour(r.dataset.c));
+}
+
+function rChefs(m){
+  m.innerHTML=`<div class="tools"><input id="q" placeholder="Rechercher un nom, un matricule, un téléphone…" value="${esc(view.q)}">
+  <select id="g"><option value="">Tous les groupes</option>${GROUPES.map(g=>`<option ${view.g===g?"selected":""} value="${esc(g)}">${esc(short(g))}</option>`).join("")}</select>
+  <select id="t"><option value="">Tous les profils</option><option ${view.t==="Groupe"?"selected":""}>Groupe</option><option ${view.t==="Équipe de District"?"selected":""}>Équipe de District</option></select>
+  <select id="f"><option value="">Toutes formations</option>${FORMATIONS.map(x=>`<option ${view.f===x?"selected":""}>${x}</option>`).join("")}</select>
+  <button class="b p" id="add">+ Ajouter</button><button class="b" id="csv">Exporter</button></div>
+  <div class="card list" id="lst"></div>`;
+  const draw=()=>{const q=view.q.toLowerCase();const L=S.chefs.filter(c=>(!view.g||c.groupe===view.g)&&(!view.t||c.type===view.t)&&(!view.f||c.formation===view.f)&&(!q||[c.nom,c.prenoms,c.matricule,c.tel,c.email,c.fonction].join(" ").toLowerCase().includes(q))).sort((a,b)=>(a.nom+a.prenoms).localeCompare(b.nom+b.prenoms));
+    const el=$("#lst");el.innerHTML=`<div class="muted" style="padding:0 4px 6px">${L.length} chef(s)</div>`+(L.map(c=>`<div class="row" data-id="${esc(c.id)}"><div class="av">${esc(ini(c))}</div><div class="t"><b>${esc(c.nom+" "+c.prenoms)}</b><small>${esc(c.fonction||"—")} · ${esc(short(c.groupe))}${c.unite?" · "+esc(c.unite):""}</small></div>${incomplete(c).length?'<span class="tag warn">Incomplet</span>':formed(c)?`<span class="tag ok">${esc(c.formation)}</span>`:'<span class="tag">Non formé</span>'}</div>`).join("")||'<div class="empty">Aucun chef ne correspond.</div>');
+    el.querySelectorAll(".row").forEach(r=>r.onclick=()=>showChef(r.dataset.id));view._L=L};
+  $("#q").oninput=e=>{view.q=e.target.value;draw()};
+  ["g","t","f"].forEach(k=>$("#"+k).onchange=e=>{view[k]=e.target.value;draw()});
+  $("#add").onclick=()=>editChef(null);
+  $("#csv").onclick=()=>csv("annuaire-chefs.csv",view._L,CF.map(x=>x[0]),CF.map(x=>x[1]));
+  draw();
+}
+const CF=[["nom","Nom"],["prenoms","Prénoms"],["sexe","Sexe",["Masculin","Féminin"]],["naissance","Date de naissance (JJ/MM/AAAA)"],["matricule","Matricule ASCCI"],["type","Profil",["Groupe","Équipe de District"]],["groupe","Groupe (ou groupe d'origine)",GROUPES],["unite","Unité encadrée",UNITES],["fonction","Fonction"],["prise","Date de prise de fonction"],["tel","Téléphone (WhatsApp)"],["email","E-mail"],["residence","Commune et quartier"],["urgence","Personne à prévenir"],["telUrgence","Téléphone d'urgence"],["formation","Formation",FORMATIONS],["buchettes","Deux bûchettes",["Oui","Non"]],["profession","Profession ou activité"],["competences","Compétences à mettre au service du District",null,1]];
+function showChef(id){const c=S.chefs.find(x=>x.id===id);if(!c)return;const inc=incomplete(c);
+  dlg(`${esc(c.nom+" "+c.prenoms)}`,`${inc.length?`<div class="alert">Informations manquantes : ${esc(inc.map(k=>CF.find(f=>f[0]===k)[1]).join(", "))}.</div>`:""}<dl class="kv">${CF.map(([k,l])=>`<dt>${esc(l)}</dt><dd>${esc(c[k])||"—"}</dd>`).join("")}</dl>${(()=>{const a=assiduite(c);return a.t?`<p><span class="tag ok">Assiduité : ${a.p} / ${a.t} activités (${Math.round(a.p/a.t*100)} %)</span></p>`:""})()}<p class="muted">Source : ${esc(c.source||"Saisie manuelle")}</p>`,
+  `<button class="b" onclick="window.print()">Imprimer</button>${c.tel?`<a class="b" style="text-decoration:none;padding:9px 12px;border:1px solid var(--line);border-radius:8px;color:var(--ink)" href="https://wa.me/225${esc(c.tel.replace(/\D/g,""))}" target="_blank">WhatsApp</a>`:""}<button class="b p" id="ed">Modifier</button>`);
+  $("#ed").onclick=()=>editChef(id)}
+function editChef(id){const c=id?S.chefs.find(x=>x.id===id):{type:"Groupe",buchettes:"Non",formation:"Aucune formation"};
+  dlg(id?"Modifier la fiche":"Nouveau chef",form(CF,c),`${id?'<button class="b d" id="del">Supprimer</button>':""}<button class="b" id="cn">Annuler</button><button class="b p" id="ok">Enregistrer</button>`);
+  $("#cn").onclick=()=>$("#dlg").close();
+  $("#ok").onclick=async()=>{const d=read(CF);if(!d.nom||!d.prenoms)return toast("Le nom et les prénoms sont obligatoires.");d.source=c.source||"Saisie manuelle";d.maj=new Date().toISOString();await save("chefs",id,d);$("#dlg").close()};
+  if(id)$("#del").onclick=async()=>{if(confirm("Supprimer définitivement cette fiche ?")){await del("chefs",id);$("#dlg").close()}}}
+
+const KF=[["sens","Sens",["Arrivée","Départ"]],["numero","Numéro d'enregistrement"],["date","Date","date"],["correspondant","Expéditeur / Destinataire"],["objet","Objet",null,1],["categorie","Catégorie",["Demande d'autorisation","Invitation","Information","Demande de soutien","Déclaration","Convocation","Note de service","Décision","TDR","Rapport","Lettre","Autre"]],["responsable","Département chargé du suivi"],["echeance","Échéance de traitement","date"],["statut","Statut",STATUTS],["observations","Observations / suite donnée",null,1]];
+const rowCour=c=>`<div class="row" data-c="${esc(c.id)}"><div class="av">${c.sens==="Départ"?"↗":"↙"}</div><div class="t"><b>${esc(c.objet||"Sans objet")}</b><small>${esc(c.numero||"")} · ${esc(fr(c.date))} · ${esc(c.correspondant||"—")}</small></div><span class="tag ${c.statut==="Traité"||c.statut==="Archivé"?"ok":c.echeance&&c.echeance<today()?"bad":"warn"}">${esc(c.statut||"En attente")}</span></div>`;
+function rCour(m){
+  m.innerHTML=`<div class="tools"><input id="cq" placeholder="Rechercher un objet, un correspondant, un numéro…" value="${esc(view.cq)}">
+  <select id="cd"><option value="">Arrivée et départ</option><option ${view.cd==="Arrivée"?"selected":""}>Arrivée</option><option ${view.cd==="Départ"?"selected":""}>Départ</option></select>
+  <select id="cs"><option value="">Tous statuts</option>${STATUTS.map(s=>`<option ${view.cs===s?"selected":""}>${s}</option>`).join("")}</select>
+  <button class="b p" id="add">+ Enregistrer un courrier</button><button class="b" id="csv">Exporter</button></div><div class="tools" id="sum" style="gap:6px"></div><div class="card" id="lst" style="padding:0;overflow:hidden"></div>`;
+  const draw=()=>{const q=view.cq.toLowerCase();const L=S.courriers.filter(c=>(!view.cd||c.sens===view.cd)&&(!view.cs||c.statut===view.cs)&&(!q||[c.objet,c.correspondant,c.numero].join(" ").toLowerCase().includes(q))).sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.numero||"").localeCompare(a.numero||""));
+    const st=c=>c.statut==="Traité"||c.statut==="Archivé"?"ok":c.echeance&&c.echeance<today()?"bad":"warn";
+    const cnt=s=>S.courriers.filter(c=>c.statut===s).length;
+    $("#sum").innerHTML=`<span class="tag">${S.courriers.length} au total</span><span class="tag">${S.courriers.filter(c=>c.sens==="Départ").length} départ</span><span class="tag">${S.courriers.filter(c=>c.sens==="Arrivée").length} arrivée</span><span class="tag warn">${cnt("En attente")+cnt("En cours")} à traiter</span><span class="tag ok">${cnt("Traité")} traités</span>`;
+    $("#lst").innerHTML=L.length?`<div class="reg"><div class="rh"><span>N°</span><span>Date</span><span>Destinataire / Expéditeur</span><span>Objet</span><span>Statut</span></div>${L.map(c=>{const m=(c.numero||"").match(/\/([A-Z]+)\/[\d-]+_(\d+)$/);
+      return `<div class="rr" data-c="${esc(c.id)}"><span class="num"><b>${esc(m?m[2]:"—")}</b><small>${esc(m?m[1]:"")} · ${c.sens==="Départ"?"Départ":"Arrivée"}</small></span><span class="dt">${esc(fr(c.date))}</span><span class="who">${esc(c.correspondant||"—")}</span><span class="obj"><span class="cat">${esc(c.categorie||"")}</span>${esc((c.objet||"").replace(/^[^–]+– /,""))}</span><span><span class="tag ${st(c)}">${esc(c.statut||"En attente")}</span></span></div>`}).join("")}</div>`:'<div class="empty">Aucun courrier enregistré.</div>';
+    $("#lst").querySelectorAll(".rr").forEach(r=>r.onclick=()=>editCour(r.dataset.c));view._K=L};
+  $("#cq").oninput=e=>{view.cq=e.target.value;draw()};["cd","cs"].forEach(k=>$("#"+k).onchange=e=>{view[k]=e.target.value;draw()});
+  $("#add").onclick=()=>editCour(null);$("#csv").onclick=()=>csv("registre-courriers.csv",view._K,KF.map(x=>x[0]),KF.map(x=>x[1]));draw()}
+function nextNum(sens,cat){const y=new Date(),a=y.getMonth()>=8?y.getFullYear():y.getFullYear()-1,an=`${String(a).slice(2)}-${String(a+1).slice(2)}`;
+  const T=sens==="Arrivée"?"ARR":({"Note de service":"NS","Rapport":"RAP","Décision":"DEC","TDR":"TDR"})[cat]||"COUR";const pre=`ASCCI/RA/DAR/${T}/${an}_`;
+  const n=Math.max(0,...S.courriers.map(c=>c.numero||"").filter(x=>x.startsWith(pre)).map(x=>parseInt(x.slice(pre.length))||0))+1;return pre+String(n).padStart(3,"0")}
+function editCour(id){const c=id?S.courriers.find(x=>x.id===id):{sens:"Arrivée",date:today(),statut:"En attente",numero:nextNum("Arrivée")};
+  dlg(id?"Courrier":"Enregistrer un courrier",form(KF,c),`${id?'<button class="b d" id="del">Supprimer</button>':""}<button class="b" id="cn">Annuler</button><button class="b p" id="ok">Enregistrer</button>`);
+  if(!id){const u=()=>$("#f_numero").value=nextNum($("#f_sens").value,$("#f_categorie").value);$("#f_sens").onchange=u;$("#f_categorie").onchange=u}
+  $("#cn").onclick=()=>$("#dlg").close();
+  $("#ok").onclick=async()=>{const d=read(KF);if(!d.objet)return toast("L'objet est obligatoire.");await save("courriers",id,d);$("#dlg").close()};
+  if(id)$("#del").onclick=async()=>{if(confirm("Supprimer ce courrier du registre ?")){await del("courriers",id);$("#dlg").close()}}}
+
+const EQ=[["ADDA Marcel","Commissaire de District"],["KOUAKOU Ruth Olive","CDA chargée des Finances"],["AYEKOUE Guy-Noël Emmanuel","CDA chargé de l'Administration"],["MANZAN Willy","CDA chargé de la Communication"],["ALLANGBA Jules Hervé","CDA chargé de l'Expansion du scoutisme"],["KOBENA Armel","CDA chargé des Adultes dans le scoutisme"],["AMOA Patrice","CDA chargé du Développement communautaire"],["KONE Tania","ACD Leadership féminin"],["AGOLE Rodrigue","ACD chargé du Social"],["BROU Franck Olivier","ACD chargé de la Spiritualité"],["SAWADOGO André Sompingueda","CDA chargé du Programme jeunes"],["GOMON Aristide Emmanuel","ACD chargé de la Proposition Colonie"],["ADINGRA Deborah","ACD chargée de la Branche Louveteau"],["MIEHI Jean Jacques","ACD chargé de la Branche Éclaireur"],["GBALE Duval Axel","ACD chargé de la Branche Cheminot"],["KOUASSI Stéphane","ACD chargé de la Branche Route"]];
+const eqf=m=>m[0]+" ("+m[1]+")";
+const PTYPES={"Procès-verbal de réunion":"PV","Compte rendu":"CR","Note de réunion":"NR"};
+const PF=["type","ref","titre","date","heure","lieu","presidence","secretaire","presents","absents","odj","deroulement","decisions","actions","statut"];
+const lines=t=>(t||"").split(/\n|,(?![^(]*\))/).map(x=>x.trim()).filter(Boolean);
+const longD=d=>d?new Date(d+"T12:00").toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long",year:"numeric"}):"…";
+const hfr=d=>d.getHours()+" h "+String(d.getMinutes()).padStart(2,"0");
+const hms=ms=>{const t=Math.floor(ms/1000),p=n=>String(n).padStart(2,"0");return p(Math.floor(t/3600))+":"+p(Math.floor(t/60)%60)+":"+p(t%60)};
+function pvRef(type,date){const d=new Date((date||today())+"T12:00"),a=d.getMonth()>=8?d.getFullYear():d.getFullYear()-1,pre=`ASCCI/RA/DAR/${PTYPES[type]||"PV"}/${String(a).slice(2)}-${String(a+1).slice(2)}_`;
+  const n=Math.max(0,...S.pv.filter(p=>p.id!==PE.id).map(p=>p.ref||"").filter(x=>x.startsWith(pre)).map(x=>parseInt(x.slice(pre.length))||0))+1;return pre+String(n).padStart(3,"0")}
+function parseDue(t,base){const m=(t||"").match(/(\d{1,2})[\/\.-](\d{1,2})(?:[\/\.-](\d{2,4}))?/);if(!m)return null;const y=m[3]?(m[3].length==2?"20"+m[3]:m[3]):(base||today()).slice(0,4);const d=new Date(+y,+m[2]-1,+m[1]);return isNaN(d)?null:d}
+function allActs(){const r=[];S.pv.forEach(p=>lines((p.actions||"").replace(/,/g,"‚")).forEach((l,k)=>{const q=l.replace(/‚/g,",").split(/\s+[—–-]\s+|\s*\|\s*/);const due=parseDue(q[2]||l,p.date),done=(p.done||[]).includes(k);
+  r.push({p,k,t:q[0].replace(/^[-–•\d.\s]+/,""),resp:q[1]||"",dueTxt:q[2]||"",due,done,late:!done&&due&&due<new Date(new Date().toDateString())})}));return r}
+let PE=null,seance=null,ptIdx=0,dirtyTxt=false;
+function rPv(m){if(PE)return rPvEdit(m);
+  const L=[...S.pv].sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.ref||"").localeCompare(a.ref||""));const A=allActs(),f=view.af||"open";
+  const AR=A.filter(a=>f===""||(f==="open"&&!a.done)||(f==="late"&&a.late)||(f==="done"&&a.done)).sort((a,b)=>(a.due||9e15)-(b.due||9e15));
+  m.innerHTML=`<div class="tools"><button class="b p" id="add">+ Nouvelle prise de notes</button></div>
+  <div class="card" style="padding:0;overflow:hidden">${L.length?`<div class="rh pvg"><span>Réf.</span><span>Date</span><span>Réunion</span><span>Lieu</span><span>Statut</span></div>`+L.map(p=>{const mm=(p.ref||"").match(/\/([A-Z]+)\/[\d-]+_(\d+)$/);
+    return `<div class="rr pvg" data-p="${esc(p.id)}"><span class="num"><b>${esc(mm?mm[2]:"—")}</b><small>${esc(mm?mm[1]:"PV")}</small></span><span class="dt">${esc(fr(p.date))}</span><span class="who">${esc(p.titre||"Réunion")}</span><span class="obj">${esc(p.lieu||"—")}</span><span><span class="tag ${p.statut==="Brouillon"?"warn":"ok"}">${esc(p.statut||"Brouillon")}</span></span></div>`}).join(""):'<div class="empty">Aucun procès-verbal. Lancez une prise de notes.</div>'}</div>
+  <div class="card"><h3>Suivi des actions issues des réunions</h3><div class="tools"><select id="af"><option value="open">À faire</option><option value="late">En retard</option><option value="done">Réalisées</option><option value="">Toutes</option></select></div>
+  ${AR.length?`<div class="list">${AR.map(a=>`<label class="row" style="cursor:default"><input type="checkbox" style="width:22px;height:22px;flex:none" data-p="${esc(a.p.id)}" data-k="${a.k}" ${a.done?"checked":""}><div class="t"><b style="${a.done?"text-decoration:line-through;color:var(--mute)":""}">${esc(a.t)}</b><small>${esc(a.resp||"—")} · ${esc(a.due?a.due.toLocaleDateString("fr-FR"):a.dueTxt||"sans échéance")} · ${esc(a.p.titre||"")}</small></div>${a.late?'<span class="tag bad">En retard</span>':""}</label>`).join("")}</div>`:'<div class="muted">Aucune action. Saisissez-les au format « tâche — responsable — échéance ».</div>'}</div>`;
+  $("#af").value=f;$("#af").onchange=e=>{view.af=e.target.value;render()};
+  m.querySelectorAll(".rr[data-p]").forEach(r=>r.onclick=()=>{PE={...S.pv.find(x=>x.id===r.dataset.p)};dirtyTxt=!!PE.texte;render()});
+  m.querySelectorAll("input[data-k]").forEach(c=>c.onchange=async()=>{const p=S.pv.find(x=>x.id===c.dataset.p);const d=new Set(p.done||[]);c.checked?d.add(+c.dataset.k):d.delete(+c.dataset.k);
+    const o={...p,done:[...d]};delete o.id;await save("pv",p.id,o)});
+  $("#add").onclick=()=>{PE={type:"Procès-verbal de réunion",date:today(),statut:"Brouillon",secretaire:eqf(EQ[2])};PE.ref=pvRef(PE.type,PE.date);dirtyTxt=false;seance=null;render()}}
+function pvDraft(o){const L=["ASSOCIATION DES SCOUTS CATHOLIQUES DE CÔTE D'IVOIRE","DISTRICT ABIDJAN RIVIERA « REQUIN LANCETTE »","Secrétariat","",`Réf. : ${o.ref||""}`,"",(o.type||"").toUpperCase(),o.titre?`Objet : ${o.titre}`:"","",
+  `L'an ${o.date?o.date.slice(0,4):"…"}, le ${longD(o.date)}${o.heure?", de "+o.heure:""}${o.lieu?", s'est tenue à "+o.lieu:""} la séance ayant pour objet : ${o.titre||"…"}.`,""];
+  if(o.presidence)L.push(`La séance était présidée par ${o.presidence}${o.secretaire?" ; le secrétariat était assuré par "+o.secretaire:""}.`,"");
+  const p=lines(o.presents);if(p.length)L.push(`Étaient présents (${p.length}) :`,...p.map(x=>"– "+x),"");if(o.absents)L.push("Absents excusés : "+o.absents,"");
+  if(o.odj)L.push("ORDRE DU JOUR",o.odj,"");if(o.deroulement)L.push("DÉROULEMENT DE LA SÉANCE",o.deroulement,"");if(o.decisions)L.push("DÉCISIONS ET RÉSOLUTIONS",o.decisions,"");if(o.actions)L.push("ACTIONS À MENER",o.actions,"");
+  L.push("L'ordre du jour étant épuisé, la séance a été levée.","",`Fait à Abidjan, le ${fr(o.date)}`,"","Le/La Président(e) de séance\t\tLe/La Secrétaire de séance",`${o.presidence||""}\t\t\t${o.secretaire||""}`);return L.join("\n").replace(/\n{3,}/g,"\n\n")}
+function rPvEdit(m){const o=PE,locked=o.statut&&o.statut!=="Brouillon"&&o.id;const fld=(k,l,t,ph)=>`<div class="${t==="ta"?"w":""}"><label for="p_${k}">${l}</label>${t==="ta"?`<textarea id="p_${k}" rows="3" placeholder="${esc(ph||"")}">${esc(o[k])}</textarea>`:`<input id="p_${k}" type="${t||"text"}" value="${esc(o[k])}" placeholder="${esc(ph||"")}">`}</div>`;
+  m.innerHTML=`<div class="tools"><button class="b" id="back">← Retour aux procès-verbaux</button></div>
+  <div class="pvw"><div class="card">
+  <div class="seance"><span>Séance</span><b id="ctime">${seance?hms(Date.now()-seance):"00:00:00"}</b><span class="muted" id="cinfo">${seance?"ouverte à "+hfr(seance):"non démarrée"}</span><button class="b p" id="cgo">${seance?"Clôturer la séance":"Démarrer la séance"}</button><button class="b ${seance?"":"hide"}" id="cnext">Point suivant</button></div>
+  ${locked?`<div class="alert">Document ${esc(o.statut.toLowerCase())} : passez le statut à « Brouillon » pour le modifier.</div>`:""}
+  <div class="f"><div><label for="p_type">Type</label><select id="p_type">${Object.keys(PTYPES).map(t=>`<option ${o.type===t?"selected":""}>${t}</option>`).join("")}</select></div>${fld("ref","Référence")}
+  <div class="w"><label for="p_titre">Objet / intitulé *</label><input id="p_titre" value="${esc(o.titre)}" placeholder="Ex. : Réunion de l'Équipe de District"></div>
+  ${fld("date","Date","date")}${fld("heure","Heure",0,"16 h 00 – 18 h 30")}${fld("lieu","Lieu",0,"Paroisse, salle…")}
+  <div><label for="p_presidence">Présidence de séance</label><input id="p_presidence" list="eql" value="${esc(o.presidence)}"></div>
+  <div><label for="p_secretaire">Secrétaire de séance</label><input id="p_secretaire" list="eql" value="${esc(o.secretaire)}"></div>
+  <div class="w"><label for="p_presents">Présents — touchez les membres de l'Équipe de District</label><div class="chips" id="chips"></div><textarea id="p_presents" rows="2">${esc(o.presents)}</textarea></div>
+  ${fld("absents","Absents excusés")}${fld("odj","Ordre du jour","ta","1. …\n2. …")}
+  <div class="w"><label for="p_deroulement">Notes de séance <button type="button" class="b hide" id="mic" style="padding:3px 10px;font-size:12px">● Dicter</button></label><textarea id="p_deroulement" rows="9" class="ruled" placeholder="Prenez vos notes pendant la séance…">${esc(o.deroulement)}</textarea></div>
+  ${fld("decisions","Décisions / résolutions","ta")}${fld("actions","Actions (tâche — responsable — échéance)","ta","Envoyer les courriers — Secrétaire — 05/01")}
+  <div><label for="p_statut">Statut</label><select id="p_statut">${["Brouillon","Validé","Diffusé"].map(x=>`<option ${o.statut===x?"selected":""}>${x}</option>`).join("")}</select></div></div>
+  <datalist id="eql">${EQ.map(x=>`<option value="${esc(eqf(x))}">`).join("")}</datalist>
+  <div class="df" style="position:static;padding:14px 0 0;border:0;justify-content:flex-start">${o.id?'<button class="b d" id="del">Supprimer</button>':""}<button class="b p" id="ok">Enregistrer</button></div></div>
+  <div class="card sheet"><h3>Document mis en forme</h3><p class="muted" id="hint">${dirtyTxt?"Texte modifié : il n'est plus régénéré automatiquement.":"L'aperçu se construit à partir de vos notes. Modifiable directement."}</p>
+  <div id="pvt" contenteditable="true"></div>
+  <div class="tools" style="margin-top:10px"><button class="b hide" id="ai">✦ Rédiger avec Claude</button><button class="b" id="regen">Régénérer</button><button class="b" id="cp">Copier</button><button class="b" id="doc">Word (.doc)</button><button class="b" id="conv">Convocation</button><button class="b" id="emar">Émargement</button></div>
+  <div id="ret" class="hide"><label for="rq">Retoucher avec Claude</label><div class="chips" id="pres"></div><textarea id="rq" rows="2" placeholder="Ex. : rendre le point 2 plus détaillé…"></textarea><div class="tools" style="margin-top:6px"><button class="b p" id="rgo">Appliquer</button><button class="b hide" id="rundo">Annuler la retouche</button></div></div></div></div>`;
+  const P=k=>$("#p_"+k),rd=()=>{PF.forEach(k=>o[k]=P(k).value.trim())},T=$("#pvt");
+  const prev=(f)=>{rd();if(!dirtyTxt||f)T.textContent=pvDraft(o)};T.textContent=dirtyTxt&&o.texte?o.texte:pvDraft(o);
+  const chips=()=>{const p=lines(P("presents").value);$("#chips").innerHTML=EQ.map((x,i)=>`<button type="button" class="chip" data-i="${i}" aria-pressed="${p.includes(eqf(x))}">${esc(x[0])}</button>`).join("")+'<button type="button" class="chip" data-i="all">Toute l\'équipe</button>'};chips();
+  $("#chips").onclick=e=>{const b=e.target.closest(".chip");if(!b)return;let p=lines(P("presents").value);if(b.dataset.i==="all")EQ.forEach(x=>{if(!p.includes(eqf(x)))p.push(eqf(x))});else{const n=eqf(EQ[b.dataset.i]);p=p.includes(n)?p.filter(x=>x!==n):[...p,n]}P("presents").value=p.join("\n");chips();prev()};
+  m.querySelector(".pvw .card").addEventListener("input",e=>{if(e.target.id==="p_presents")chips();if((e.target.id==="p_type"||e.target.id==="p_date")&&!o.id)P("ref").value=pvRef(P("type").value,P("date").value);prev()});
+  P("type").onchange=()=>{if(!o.id)P("ref").value=pvRef(P("type").value,P("date").value);prev()};
+  T.oninput=()=>{dirtyTxt=true;$("#hint").textContent="Texte modifié : il n'est plus régénéré automatiquement."};
+  $("#regen").onclick=()=>{dirtyTxt=false;prev(1);$("#hint").textContent="Aperçu régénéré depuis vos notes."};
+  $("#back").onclick=()=>{if(seance&&!confirm("La séance est en cours. Quitter sans clôturer ?"))return;PE=null;seance=null;render()};
+  $("#cp").onclick=async()=>{try{await navigator.clipboard.writeText(T.textContent);toast("Texte copié.")}catch{toast("Copie refusée.")}};
+  const docDl=(txt,name)=>fileSave(name+".doc",new Blob([`<html><head><meta charset="utf-8"></head><body><pre style="font-family:'Times New Roman';font-size:12pt;white-space:pre-wrap">${esc(txt)}</pre></body></html>`],{type:"application/msword"}));
+  $("#doc").onclick=()=>docDl(T.textContent,(P("ref").value||"pv").replace(/[\/\\]/g,"-"));
+  const head="ASSOCIATION DES SCOUTS CATHOLIQUES DE CÔTE D'IVOIRE\nDISTRICT ABIDJAN RIVIERA « REQUIN LANCETTE »\nSecrétariat\n\n";
+  const out=(t,txt,name)=>{dlg(esc(t),`<pre id="opre" contenteditable="true" style="white-space:pre-wrap;font:14px/1.55 Georgia,serif;margin:0">${esc(txt)}</pre>`,`<button class="b" id="oc">Copier</button><button class="b p" id="od">Word (.doc)</button>`);
+    $("#oc").onclick=async()=>{try{await navigator.clipboard.writeText($("#opre").textContent);toast("Copié.")}catch{toast("Copie refusée.")}};$("#od").onclick=()=>docDl($("#opre").textContent,name)};
+  $("#conv").onclick=()=>{rd();const pts=lines(o.odj.replace(/,/g,"‚")).map(x=>x.replace(/‚/g,","));out("Convocation",head+`Abidjan, le ${new Date().toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"})}\n\nÀ l'attention des membres de l'Équipe de District\n\nObjet : Convocation — ${o.titre||"réunion de l'Équipe de District"}\n\nChers Chefs,\n\nJ'ai l'honneur de vous convier à la séance qui se tiendra le ${longD(o.date)}${o.heure?", à "+o.heure.split("–")[0].trim():""}${o.lieu?", à "+o.lieu:""}.\n\nL'ordre du jour est arrêté comme suit :\n${(pts.length?pts.map((x,i)=>/^\d/.test(x)?x:`${i+1}. ${x}`):["1. …"]).join("\n")}\n\nVotre présence effective et ponctuelle est vivement souhaitée. En cas d'empêchement, je vous saurais gré d'en informer le Secrétariat.\n\nVeuillez agréer, Chers Chefs, l'expression de mes salutations fraternelles et scoutes.\n\nLe Secrétariat\n${(o.secretaire||"").replace(/\s*\(.*\)/,"")}`,"convocation-"+(o.date||today()))};
+  $("#emar").onclick=()=>{rd();const p=lines(o.presents),all=[...new Set([...p,...EQ.map(eqf)])],eqP=EQ.filter(x=>p.includes(eqf(x))).length;
+    out("Feuille d'émargement",head+`FEUILLE D'ÉMARGEMENT\n\nObjet : ${o.titre||"…"}\nDate : ${longD(o.date)}${o.heure?" — "+o.heure:""}\nLieu : ${o.lieu||"…"}\n\nN°  | NOM ET PRÉNOMS — FONCTION${" ".repeat(35)}| SIGNATURE\n${"-".repeat(4)}+${"-".repeat(61)}+${"-".repeat(11)}\n`+all.map((n,i)=>`${String(i+1).padStart(2,"0")}  | ${n.padEnd(60)}| `).join("\n")+`\n\nMembres de l'Équipe de District présents : ${eqP} / ${EQ.length} — taux de présence : ${Math.round(eqP/EQ.length*100)} %\nTotal des participants : ${p.length}${o.absents?"\nAbsents excusés : "+o.absents:""}\n\nLe/La Secrétaire de séance\n${o.secretaire||""}`,"emargement-"+(o.date||today()))};
+  $("#cgo").onclick=()=>{if(!seance){seance=new Date();ptIdx=0;if(!P("date").value)P("date").value=today();P("heure").value=hfr(seance)+" – …";$("#cinfo").textContent="ouverte à "+hfr(seance);$("#cgo").textContent="Clôturer la séance";$("#cnext").classList.remove("hide")}
+    else{const f=new Date();P("heure").value=hfr(seance)+" – "+hfr(f);$("#cinfo").textContent="close à "+hfr(f)+" · durée "+hms(f-seance);$("#cgo").textContent="Démarrer la séance";$("#cnext").classList.add("hide");seance=null;toast("Horaires reportés dans la fiche.")}prev()};
+  $("#cnext").onclick=()=>{const pts=P("odj").value.split("\n").map(x=>x.replace(/^\s*\d+[\.\)\-]\s*/,"").trim()).filter(Boolean);ptIdx++;const n=P("deroulement");
+    n.value=n.value.replace(/\s*$/,"")+(n.value.trim()?"\n\n":"")+`[${hfr(new Date())}] ${pts[ptIdx-1]?`Point ${ptIdx} : ${pts[ptIdx-1]}`:`Point ${ptIdx}`}\n`;n.focus();n.selectionStart=n.selectionEnd=n.value.length;prev()};
+  $("#ok").onclick=async()=>{rd();if(!o.titre)return toast("L'intitulé est obligatoire.");o.ref=o.ref||pvRef(o.type,o.date);o.texte=T.textContent;o.manuel=dirtyTxt;const d={...o};delete d.id;d.done=o.done||[];
+    try{if(o.id)await db.doc("pv/"+o.id).set(d);else{const r=await db.collection("pv").add(d);o.id=r.id}toast("Enregistré sous "+o.ref+".");if(!$("#del")){render()}}catch{toast("Échec de l'enregistrement.")}};
+  if(o.id)$("#del").onclick=async()=>{if(confirm("Supprimer définitivement ce procès-verbal ?")){await del("pv",o.id);PE=null;render()}};
+  if(locked)P("statut").onchange=()=>{rd();render()};
+  if(locked)m.querySelectorAll(".pvw .card:first-child input,.pvw .card:first-child textarea,.pvw .card:first-child select:not(#p_statut),#chips .chip,#cgo,#cnext").forEach(e=>e.disabled=true);
+  (async()=>{const sp=window.claude&&await window.claude.use("sample");if(!sp||!$("#ai"))return;$("#ai").classList.remove("hide");$("#ret").classList.remove("hide");
+    $("#pres").innerHTML=["Corriger l'orthographe","Plus formel","Plus concis","Développer le déroulement","Numéroter points et décisions","Actions en tableau texte"].map(x=>`<button type="button" class="chip">${x}</button>`).join("");
+    $("#pres").onclick=e=>{const c=e.target.closest(".chip");if(c){const v=$("#rq").value.trim();$("#rq").value=v?v+" ; "+c.textContent:c.textContent}};
+    const run=async(btn,prompt,label)=>{btn.disabled=true;const t0=btn.textContent;btn.textContent="Rédaction en cours…";const before=T.textContent;
+      try{const r=await sp(prompt,{modelTier:"default",onText:({text})=>{T.textContent=text}});T.textContent=r.text;dirtyTxt=true;$("#hint").textContent=label;return before}
+      catch(e){T.textContent=before;toast(e&&e.code==="rate_limited"?"Trop de demandes, patientez.":"Rédaction impossible pour le moment.")}finally{btn.disabled=false;btn.textContent=t0}};
+    $("#ai").onclick=()=>{rd();if(!o.deroulement&&!o.decisions)return toast("Saisissez d'abord vos notes.");
+      run($("#ai"),`Tu es secrétaire administratif de l'Association des Scouts Catholiques de Côte d'Ivoire (ASCCI), District Abidjan Riviera « Requin Lancette ». Rédige en français, registre administratif formel, un document de type « ${o.type} » complet et prêt à signer, à partir des éléments ci-dessous. N'invente aucun fait, nom ni chiffre : reformule et structure seulement. En-tête : ASSOCIATION DES SCOUTS CATHOLIQUES DE CÔTE D'IVOIRE / DISTRICT ABIDJAN RIVIERA « REQUIN LANCETTE » / Secrétariat, puis la référence. Préambule (date, heure, lieu, présidence), liste des présents, ordre du jour, déroulement point par point, décisions, actions (tâche, responsable, échéance), clôture, « Fait à Abidjan, le … », signatures du président et du secrétaire de séance. Texte brut uniquement, sans Markdown ni astérisques.\n\nÉLÉMENTS :\n${PF.map(k=>k+" : "+o[k]).join("\n")}`,"Rédigé par Claude à partir de vos notes : relisez avant de valider.")};
+    let undo=null;$("#rgo").onclick=async()=>{const ins=$("#rq").value.trim();if(!ins)return toast("Indiquez la retouche souhaitée.");
+      undo=await run($("#rgo"),`Tu es secrétaire administratif de l'ASCCI, District Abidjan Riviera « Requin Lancette ». Voici un ${P("type").value} déjà rédigé. Applique UNIQUEMENT la retouche demandée, en conservant tous les faits, noms, dates, chiffres, décisions et la structure, sans rien inventer. Registre administratif formel en français. Réponds par le document complet retouché, en texte brut, sans Markdown ni commentaire.\n\nRETOUCHE DEMANDÉE :\n${ins}\n\nDOCUMENT :\n${T.textContent}`,"Retouché par Claude : relisez puis enregistrez.");if(undo!=null)$("#rundo").classList.remove("hide")};
+    $("#rundo").onclick=()=>{if(undo!=null){T.textContent=undo;undo=null;$("#rundo").classList.add("hide")}}})();
+  (async()=>{const dc=window.claude&&await window.claude.use("dictation");const mic=$("#mic");if(!dc||!mic)return;mic.classList.remove("hide");let on=false,base="";const n=P("deroulement");
+    dc.onPartial(({text})=>{n.value=base+text});dc.onFinal(({text})=>{base=base+text+" ";n.value=base;prev()});dc.onState(({state})=>{on=state==="listening";if($("#mic")){$("#mic").textContent=on?"■ Arrêter":"● Dicter";$("#mic").classList.toggle("d",on)}});
+    mic.onclick=()=>{if(on){dc.stop().catch(()=>{});return}base=n.value?n.value.replace(/\s*$/," "):"";dc.start().catch(()=>mic.classList.add("hide"))}})();
+}
+setInterval(()=>{const c=document.getElementById("ctime");if(seance&&c)c.textContent=hms(Date.now()-seance)},1000);
+
+
+const PTY=["Réunion de l'Équipe de District","Conseil de District","Formation","Activité","Messe / célébration","Autre"];
+let PR=null,prQ="";
+const rate=e=>{const n=(e.participants||[]).length;return n?Math.round(e.participants.filter(p=>p.present).length/n*100):0};
+function assiduite(c){const nm=(c.nom+" "+c.prenoms).toLowerCase();let t=0,p=0;S.presences.forEach(e=>(e.participants||[]).forEach(x=>{if(x.cid===c.id||x.nom.toLowerCase()===nm){t++;if(x.present)p++}}));return{t,p}}
+function rPres(m){if(PR)return rPresEdit(m);
+  const L=[...S.presences].sort((a,b)=>(b.date||"").localeCompare(a.date||""));const avg=L.length?Math.round(L.reduce((s,e)=>s+rate(e),0)/L.length):0;
+  m.innerHTML=`<div class="kpis"><div class="kpi"><b>${L.length}</b><span>Listes de présence</span></div><div class="kpi"><b>${avg} %</b><span>Taux moyen de présence</span></div><div class="kpi"><b>${L.reduce((s,e)=>s+(e.participants||[]).filter(p=>p.present).length,0)}</b><span>Présences enregistrées</span></div></div>
+  <div class="tools"><button class="b p" id="add">+ Nouvelle liste de présence</button></div>
+  <div class="card" style="padding:0;overflow:hidden">${L.length?`<div class="rh pvg"><span>Taux</span><span>Date</span><span>Activité</span><span>Lieu</span><span>Présents</span></div>`+L.map(e=>`<div class="rr pvg" data-e="${esc(e.id)}"><span class="num"><b>${rate(e)}%</b><small>${esc(e.type||"")}</small></span><span class="dt">${esc(fr(e.date))}</span><span class="who">${esc(e.titre||"Activité")}</span><span class="obj">${esc(e.lieu||"—")}</span><span><span class="tag ok">${(e.participants||[]).filter(p=>p.present).length} / ${(e.participants||[]).length}</span></span></div>`).join(""):'<div class="empty">Aucune liste de présence. Créez-en une pour votre prochaine activité.</div>'}</div>`;
+  m.querySelectorAll(".rr[data-e]").forEach(r=>r.onclick=()=>{PR=JSON.parse(JSON.stringify(S.presences.find(x=>x.id===r.dataset.e)));render()});
+  $("#add").onclick=()=>{PR={type:PTY[0],date:today(),titre:"",lieu:"",participants:[]};render()}}
+function rPresEdit(m){const e=PR,P=e.participants;const pres=P.filter(p=>p.present).length;
+  const byG={};P.forEach(p=>{const g=short(p.groupe)||"Externe";byG[g]=byG[g]||[0,0];byG[g][0]++;if(p.present)byG[g][1]++});
+  m.innerHTML=`<div class="tools"><button class="b" id="back">← Retour aux listes</button></div>
+  <div class="pvw"><div><div class="card"><div class="f">
+   <div class="w"><label for="e_titre">Intitulé de l'activité *</label><input id="e_titre" value="${esc(e.titre)}" placeholder="Ex. : Formation SAPF 2027"></div>
+   <div><label for="e_type">Type</label><select id="e_type">${PTY.map(t=>`<option ${e.type===t?"selected":""}>${esc(t)}</option>`).join("")}</select></div>
+   <div><label for="e_date">Date</label><input id="e_date" type="date" value="${esc(e.date)}"></div><div class="w"><label for="e_lieu">Lieu</label><input id="e_lieu" value="${esc(e.lieu)}"></div></div></div>
+  <div class="card"><h3>Ajouter des participants</h3>
+   <div class="tools"><input id="aq" placeholder="Chercher un chef de l'annuaire…" value="${esc(prQ)}"></div><div class="list" id="sug"></div>
+   <div class="tools" style="margin-top:8px"><select id="ag"><option value="">Ajouter tout un groupe…</option>${GROUPES.map(g=>`<option value="${esc(g)}">${esc(short(g))}</option>`).join("")}</select><button class="b" id="aed">+ Équipe de District</button></div>
+   <div class="tools"><input id="xn" placeholder="Participant externe : nom et prénoms"><input id="xf" placeholder="Fonction / structure"><button class="b" id="xa">Ajouter</button></div></div></div>
+  <div class="card sheet"><div class="seance"><span>Présents</span><b>${pres} / ${P.length}</b><span class="muted">${P.length?Math.round(pres/P.length*100):0} % · touchez un nom pour pointer</span></div>
+   ${Object.keys(byG).length>1?`<div class="muted" style="margin-bottom:8px">${Object.entries(byG).map(([g,[n,p]])=>`${esc(g)} ${p}/${n}`).join(" · ")}</div>`:""}
+   <div class="list" id="pl">${P.length?P.map((p,i)=>`<div class="row" data-i="${i}"><div class="av" style="${p.present?"background:var(--teal);color:#fff":""}">${p.present?"✓":esc((p.nom||"?")[0])}</div><div class="t"><b>${esc(p.nom)}</b><small>${esc(p.fonction||"")}${p.groupe?" · "+esc(short(p.groupe)):""}${p.heure?" · arrivé(e) à "+esc(p.heure):""}</small></div><button class="b d" data-x="${i}" style="padding:4px 9px" aria-label="Retirer">✕</button></div>`).join(""):'<div class="empty">Ajoutez des participants à gauche.</div>'}</div>
+   <div class="tools" style="margin-top:12px"><button class="b" id="all">Tous présents</button><button class="b" id="emar">Feuille d'émargement</button><button class="b" id="csv2">Exporter</button></div>
+   <div class="df" style="position:static;padding:12px 0 0;border:0;justify-content:flex-start">${e.id?'<button class="b d" id="del">Supprimer</button>':""}<button class="b p" id="ok">Enregistrer</button></div></div></div>`;
+  const rd=()=>{["titre","type","date","lieu"].forEach(k=>e[k]=$("#e_"+k).value.trim())};
+  const has=c=>P.some(p=>p.cid===c.id);const addC=c=>{if(!has(c))P.push({cid:c.id,nom:c.nom+" "+c.prenoms,fonction:c.fonction||"",groupe:c.groupe||"",tel:c.tel||"",present:false})};
+  const sug=()=>{const q=prQ.toLowerCase();const R=q.length<2?[]:S.chefs.filter(c=>!has(c)&&(c.nom+" "+c.prenoms+" "+c.fonction).toLowerCase().includes(q)).slice(0,6);
+    $("#sug").innerHTML=R.map(c=>`<div class="row" data-c="${esc(c.id)}"><div class="av">+</div><div class="t"><b>${esc(c.nom+" "+c.prenoms)}</b><small>${esc(c.fonction||"")} · ${esc(short(c.groupe))}</small></div></div>`).join("");
+    $("#sug").querySelectorAll(".row").forEach(r=>r.onclick=()=>{rd();addC(S.chefs.find(c=>c.id===r.dataset.c));prQ="";render();$("#aq").focus()})};sug();
+  $("#aq").oninput=x=>{prQ=x.target.value;sug()};
+  $("#ag").onchange=x=>{rd();S.chefs.filter(c=>c.groupe===x.target.value&&c.type==="Groupe").forEach(addC);render()};
+  $("#aed").onclick=()=>{rd();S.chefs.filter(c=>c.type==="Équipe de District").forEach(addC);render()};
+  $("#xa").onclick=()=>{const n=$("#xn").value.trim();if(!n)return toast("Indiquez le nom.");rd();P.push({nom:n,fonction:$("#xf").value.trim(),groupe:"",present:true,heure:hfr(new Date())});render()};
+  $("#pl").onclick=x=>{const d=x.target.closest("[data-x]");if(d){rd();P.splice(+d.dataset.x,1);render();return}const r=x.target.closest(".row");if(!r)return;rd();const p=P[+r.dataset.i];p.present=!p.present;p.heure=p.present?hfr(new Date()):"";render()};
+  $("#all").onclick=()=>{rd();const h=hfr(new Date());P.forEach(p=>{if(!p.present){p.present=true;p.heure=h}});render()};
+  $("#back").onclick=()=>{PR=null;render()};
+  $("#csv2").onclick=()=>{rd();csv("presence-"+(e.date||today())+".csv",P.map((p,i)=>({n:i+1,...p,groupe:short(p.groupe),present:p.present?"Présent":"Absent"})),["n","nom","fonction","groupe","tel","present","heure"],["N°","Nom et prénoms","Fonction","Groupe","Téléphone","Présence","Heure d'arrivée"])};
+  $("#emar").onclick=()=>{rd();printList(e)};
+  $("#ok").onclick=async()=>{rd();if(!e.titre)return toast("L'intitulé est obligatoire.");const d=JSON.parse(JSON.stringify(e));delete d.id;
+    try{if(e.id)await db.doc("presences/"+e.id).set(d);else{const r=await db.collection("presences").add(d);e.id=r.id}toast("Liste enregistrée.");render()}catch{toast("Échec de l'enregistrement.")}};
+  if(e.id)$("#del").onclick=async()=>{if(confirm("Supprimer cette liste de présence ?")){await del("presences",e.id);PR=null;render()}}}
+function printList(e){const P=e.participants||[],pres=P.filter(p=>p.present).length;const w=window.open("","_blank");if(!w)return toast("Autorisez les fenêtres pour imprimer.");
+  w.document.write(`<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Liste de présence</title><style>body{font:12pt "Times New Roman",serif;color:#2b3945;margin:24px}header{display:flex;gap:14px;align-items:center;border-bottom:3px solid #b07a2e;padding-bottom:10px}header img{width:70px}h1{font-size:16pt;color:#0e2a3f;text-align:center;margin:18px 0 4px}table{width:100%;border-collapse:collapse;margin-top:12px}th{background:#0e2a3f;color:#fff;font-size:10pt}td,th{border:1px solid #b9a98a;padding:6px;text-align:left}td.s{width:28%}tr:nth-child(even) td{background:#f8f3e8}footer{margin-top:24px;font-size:10pt;color:#5a6670;border-top:1px solid #b07a2e;padding-top:6px;text-align:center}@media print{button{display:none}}</style></head><body>
+  <header><img src="${document.querySelector('.brand img').src}"><div><b>ASSOCIATION DES SCOUTS CATHOLIQUES DE CÔTE D'IVOIRE</b><br>Région d'Abidjan « Les Requins »<br><b style="color:#0e2a3f">District Abidjan Riviera « Requin Lancette »</b></div></header>
+  <h1>LISTE DE PRÉSENCE</h1><p style="text-align:center;margin:0"><b>${esc(e.titre)}</b><br>${esc(e.type||"")} · ${esc(fr(e.date))}${e.lieu?" · "+esc(e.lieu):""}</p>
+  <table><tr><th>N°</th><th>Nom et prénoms</th><th>Fonction</th><th>Groupe</th><th>Contact</th><th>Signature</th></tr>${P.map((p,i)=>`<tr><td>${i+1}</td><td>${esc(p.nom)}</td><td>${esc(p.fonction||"")}</td><td>${esc(short(p.groupe))}</td><td>${esc(p.tel||"")}</td><td class="s">${p.present?"":"<i style='color:#999'>absent</i>"}</td></tr>`).join("")}</table>
+  <p>Arrêtée à <b>${pres}</b> présent(s) sur <b>${P.length}</b> inscrit(s), soit un taux de présence de <b>${P.length?Math.round(pres/P.length*100):0} %</b>.</p>
+  <p style="display:flex;justify-content:space-between;margin-top:30px"><span>Le Secrétaire</span><span>Le Commissaire de District</span></p>
+  <footer>District Abidjan Riviera « Requin Lancette » · Engagement – Unité – Solidarité · districtabidjanriviera@gmail.com · 07 08 65 53 28 – 07 09 02 41 55</footer>
+  <p><button onclick="print()">Imprimer</button></p></body></html>`);w.document.close()}
+function form(F,o){return`<div class="f">${F.map(([k,l,opt,w])=>`<div class="${w?"w":""}"><label for="f_${k}">${esc(l)}</label>${Array.isArray(opt)?`<select id="f_${k}"><option value=""></option>${opt.map(x=>`<option ${o[k]===x?"selected":""}>${esc(x)}</option>`).join("")}${o[k]&&!opt.includes(o[k])?`<option selected>${esc(o[k])}</option>`:""}</select>`:w?`<textarea id="f_${k}" rows="3">${esc(o[k])}</textarea>`:`<input id="f_${k}" type="${opt==="date"?"date":"text"}" value="${esc(o[k])}">`}</div>`).join("")}</div>`}
+function read(F){const d={};F.forEach(([k])=>d[k]=$("#f_"+k).value.trim());return d}
+function dlg(t,b,f){const d=$("#dlg");d.innerHTML=`<div class="dh"><h2>${t}</h2><button class="b" onclick="this.closest('dialog').close()">✕</button></div><div class="db">${b}</div><div class="df">${f}</div>`;if(!d.open)d.showModal()}
+async function save(col,id,d){try{if(id)await db.doc(col+"/"+id).set(d);else await db.collection(col).add(d);toast("Enregistré.")}catch(e){toast("Échec de l'enregistrement : vous n'avez peut-être pas le droit de modifier.")}}
+async function del(col,id){try{await db.doc(col+"/"+id).delete();toast("Supprimé.")}catch(e){toast("Suppression refusée.")}}
+function csv(name,rows,keys,heads){rows=rows||[];const q=v=>'"'+String(v??"").replace(/"/g,'""')+'"';const t="\ufeff"+[heads.map(q).join(";"),...rows.map(r=>keys.map(k=>q(r[k])).join(";"))].join("\r\n");
+  fileSave(name,new Blob([t],{type:"text/csv;charset=utf-8"}))}
+function fileSave(name,blob){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
+
+const SB=supabase.createClient("https://egaistwdfexyjqlxcqsi.supabase.co","sb_publishable_hYzlROmSZopsci6prOphlA_jqsngnSp");
+const L={};const busy=()=>$("#dlg").open||(view.v==="pv"&&PE)||(view.v==="pres"&&PR);
+async function load(c){const {data,error}=await SB.from("dist_"+c).select("id,data").order("created_at");if(error){toast("Erreur de chargement : "+error.message);return}
+  S[c]=data.map(r=>({...r.data,id:r.id}));ready=true;if(L[c])L[c]();}
+function chk(r){if(r.error)throw r.error;return r}
+db={collection:c=>({onSnapshot(cb){L[c]=()=>{if(!busy())render()};load(c)},
+    async add(d){const r=chk(await SB.from("dist_"+c).insert({data:d}).select("id").single());await load(c);return{id:r.data.id}}}),
+  doc:p=>{const [c,id]=p.split("/");return{async set(d){const x={...d};delete x.id;chk(await SB.from("dist_"+c).update({data:x,updated_at:new Date().toISOString()}).eq("id",id));await load(c)},
+    async delete(){chk(await SB.from("dist_"+c).delete().eq("id",id));await load(c)}}}};
+function loginScreen(msg){$("#nav").style.display="none";$("#logout").style.display="none";$("#who").textContent="";
+  $("#main").innerHTML=`<div class="card" style="max-width:420px;margin:30px auto;border-top:4px solid var(--gold)"><div style="text-align:center"><img src="logo.png" alt="" style="width:110px"></div><h2 style="margin:6px 0 4px;text-align:center">Connexion</h2><p class="muted" style="margin:0 0 14px;text-align:center">Accès réservé au Commissaire de District et au Responsable de l'Administration.</p>
+  ${msg?`<div class="alert">${esc(msg)}</div>`:""}<div class="f"><div class="w"><label for="em">Adresse e-mail</label><input id="em" type="email" autocomplete="username"></div>
+  <div class="w"><label for="pw">Mot de passe</label><input id="pw" type="password" autocomplete="current-password"></div></div>
+  <div class="tools" style="margin-top:14px"><button class="b p" id="lg">Se connecter</button><button class="b" id="su">Première connexion : créer mon mot de passe</button></div></div>`;
+  const go=async(sign)=>{const email=$("#em").value.trim(),password=$("#pw").value;if(!email||password.length<8)return toast("E-mail et mot de passe (8 caractères minimum) requis.");
+    const r=sign?await SB.auth.signUp({email,password}):await SB.auth.signInWithPassword({email,password});
+    if(r.error)return toast(/confirm/i.test(r.error.message)?"Confirmez d'abord votre adresse via le lien reçu par e-mail.":/Invalid login/i.test(r.error.message)?"E-mail ou mot de passe incorrect.":r.error.message);
+    if(sign&&!r.data.session)return loginScreen("Compte créé. Ouvrez le lien de confirmation reçu par e-mail, puis revenez ici vous connecter.");start()};
+  $("#lg").onclick=()=>go(false);$("#su").onclick=()=>go(true);$("#pw").onkeydown=e=>{if(e.key==="Enter")go(false)}}
+async function start(){const {data:{session}}=await SB.auth.getSession();if(!session)return loginScreen();
+  const ok=await SB.rpc("dist_autorise");if(!ok.data){await SB.auth.signOut();return loginScreen("Cette adresse n'est pas autorisée à accéder à la plateforme.")}
+  $("#nav").style.display="";$("#logout").style.display="";$("#who").textContent="· "+session.user.email;ready=false;render();
+  ["chefs","courriers","pv","presences"].forEach(c=>db.collection(c).onSnapshot());}
+$("#logout").onclick=async()=>{await SB.auth.signOut();PE=null;PR=null;loginScreen()};
+setInterval(()=>{if(db&&document.visibilityState==="visible"&&!busy())["chefs","courriers","pv","presences"].forEach(load)},60000);
+start();
+</script>
+</body>
+</html>
